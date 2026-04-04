@@ -190,6 +190,39 @@
   \end{itemize}
 \end{frame}
 
+\begin{frame}{All Deep Models Suffer from Vanishing Gradient}
+  \begin{center}
+    \begin{tikzpicture}[x=1.5cm,y=1.5cm]
+      % Gradient flow visualization across layers
+      \foreach \l in {0,1,...,5}{
+        % Layer state / node
+        \node[circle,draw=blue,fill=blue!20,minimum size=0.8cm] (L\l) at (\l,0) {$L_{\l}$};
+        
+        % Forward connections
+        \ifnum\l>0
+          \draw[->,thick] (L\the\numexpr\l-1) -- (L\l);
+        \fi
+      }
+      
+      % Gradient flow label
+      \draw[<-,thick,red,dashed] (L0) -- ++(-1,0) node[left] {Gradient};
+      
+      % Gradient magnitude visualization
+      \foreach \l/\s in {5/1.0, 4/0.7, 3/0.4, 2/0.2, 1/0.1, 0/0.05}{
+        \draw[<-,thick,red,dashed,opacity=\s] (L\l) -- ++(0,-1);
+      }
+      
+      \node at (2.5,-1.5) {Vanishing gradient across network layers};
+    \end{tikzpicture}
+  \end{center}
+  
+  \begin{itemize}
+    \item Vanishing gradients are not unique to recurrent architectures.
+    \item Any sufficiently \textbf{deep feed-forward network} suffers from this phenomenon.
+    \item Repeated multiplication of matrix weights leads to exponential decay of gradients in early layers.
+    \item How do we train networks with hundreds of layers? The solution will be discussed in later slides...
+  \end{itemize}
+\end{frame}
 
 \begin{frame}{RNN vs LSTM: Core Differences}
   \begin{columns}[T]
@@ -239,9 +272,12 @@
       \end{block}
     \end{column}
   \end{columns}
-
-  \vspace{5mm}
   
+  \pause
+  \vspace{2mm}
+  \begin{center}
+    \small \textit{Note: We will not discuss LSTM in detail here.}
+  \end{center}
 \end{frame}
 
 \begin{frame}
@@ -264,6 +300,33 @@
     
 \end{frame}
 
+\begin{frame}{Sequence to Sequence (Seq2Seq) Models}
+  \begin{center}
+    \begin{tikzpicture}[node distance=1cm, block/.style={rectangle, draw, minimum height=0.7cm, minimum width=1.5cm}]
+      \node[block, fill=green!20] (in) {Input};
+      \node[block, fill=blue!20, right=of in] (enc) {Encoder};
+      \node[circle, draw, fill=orange!20, right=of enc, minimum width=1cm] (vec) {$c$};
+      \node[block, fill=red!20, right=of vec] (dec) {Decoder};
+      \node[block, fill=purple!20, right=of dec] (out) {Output};
+      
+      \draw[->, thick] (in) -- (enc);
+      \draw[->, thick] (enc) -- node[above, font=\tiny] {Fixed-length} (vec);
+      \draw[->, thick] (vec) -- (dec);
+      \draw[->, thick] (dec) -- (out);
+    \end{tikzpicture}
+  \end{center}
+  
+  \begin{itemize}
+    \item Common for \textbf{Machine Translation} (e.g., English to French).
+    \item Processes variable-length inputs and provides variable-length outputs.
+    \item \textbf{Standard Approach}:
+      \begin{itemize}
+        \item \textbf{Encoder} RNN reads the source sentence and produces a context vector $c$.
+        \item \textbf{Decoder} RNN uses $c$ to generate the target sentence word by word.
+      \end{itemize}
+    \item \textbf{The Bottleneck Problem}: A single fixed-length vector cannot hold all information from long source sentences, causing performance to drop.
+  \end{itemize}
+\end{frame}
 
 \begin{frame}{Attention Mechanisms: Introduction}
   \begin{center}
