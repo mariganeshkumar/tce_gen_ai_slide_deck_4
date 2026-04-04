@@ -943,7 +943,7 @@
 
 
 
-\begin{frame}{The Transformer Encoder Layer} % Slide 23
+\begin{frame}{The Transformer Encoder Layer} % Slide 25
   \begin{center}
     \begin{tikzpicture}[scale=0.7]
       % Nodes
@@ -976,7 +976,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Complete Transformer Architecture} % Slide 24
+\begin{frame}{Complete Transformer Architecture} % Slide 26
   \begin{center}
     \begin{tikzpicture}[scale=0.55, every node/.style={scale=0.55}]
       % Inputs
@@ -1025,7 +1025,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Encoder vs. Decoder-Only Transformers} % Slide 25
+\begin{frame}{Encoder vs. Decoder-Only Transformers} % Slide 27
   
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -1055,7 +1055,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Transformer Encoder: Full Context Encoding} % Slide 26
+\begin{frame}{Transformer Encoder: Full Context Encoding} % Slide 28
   
   \begin{center}
     \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
@@ -1087,7 +1087,7 @@
   
 \end{frame}
 
-\begin{frame}{Transformer Decoder: Autoregressive Generation} % Slide 27
+\begin{frame}{Transformer Decoder: Autoregressive Generation} % Slide 29
   
   \begin{center}
     \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
@@ -1123,7 +1123,7 @@
 
 
 
-\begin{frame} % Slide 28
+\begin{frame} % Slide 30
 
 \begin{itemize}
     \item Transformers use self-attention as their primary building block
@@ -1475,20 +1475,20 @@
 
 \begin{frame}{Summary} % Slide 40
   \begin{itemize}
-    \item \textbf{Evolution of sequential models}:
+    \item \textbf{Sequence Models \& Attention}:
       \begin{itemize}
-        \item RNNs: Foundational but limited by vanishing gradients
-        \item LSTMs: Addressed RNN limitations with gating mechanisms
-        \item Attention: Enabled direct connections between arbitrary positions
-        \item Transformers: Revolutionized NLP with self-attention
+        \item \textbf{RNNs \& Seq2Seq}: Foundational but limited by sequential processing and fixed-length context.
+        \item \textbf{Attention Mechanism}: Solved the bottleneck by allowing direct access to all historical states.
+        \item \textbf{Transformers}: Eliminated recurrence; rely on Self-Attention ($Q, K, V$) and Positional Encodings for parallelism.
+        \item \textbf{Modes}: Encoder (bidirectional context) vs. Decoder (autoregressive generation).
+        \item \textbf{Decoder Transformers}: Power modern LLMs (ChatGPT, Gemini, Claude) by modeling $P(\text{response} \mid \text{query})$.
       \end{itemize}
-    \item \textbf{Regularization techniques} enable training large models by:
+    \item \textbf{Foundational Training Techniques}:
       \begin{itemize}
-        \item Preventing overfitting (Dropout)
-        \item Stabilizing training (BatchNorm, LayerNorm)
-        \item Facilitating gradient flow (Skip connections, ReLU variants)
+        \item \textbf{Regularization}: Dropout prevents overfitting.
+        \item \textbf{Normalization}: BatchNorm and LayerNorm stabilize training.
+        \item \textbf{Gradient Flow}: Skip connections and ReLU variants enable training deep architectures.
       \end{itemize}
-    
   \end{itemize}
 \end{frame}
 
