@@ -863,6 +863,56 @@
   \end{center}
 \end{frame}
 
+\begin{frame}{Complete Transformer Architecture}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.55, every node/.style={scale=0.55}]
+      % Inputs
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=4cm] (input) at (0,0) {Input Tokens};
+      
+      % Embedding
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=4cm] (emb) at (0,1.2) {Input Embedding};
+      \draw[->, thick] (input) -- (emb);
+      
+      % Positional Encoding
+      \node[circle, draw=black, fill=white] (add_pe) at (0,2.4) {$+$};
+      \node[rectangle, draw=orange, fill=orange!10] (pe) at (2.5,2.4) {Positional Encoding};
+      \draw[->, thick] (emb) -- (add_pe);
+      \draw[->, thick] (pe) -- (add_pe);
+      
+      % Encoder Layer Box
+      \draw[dotted, thick] (-3, 3.2) rectangle (3, 10.2);
+      \node[left] at (-3, 6.7) {\Large $N \times$};
+      
+      % Inside Encoder Layer
+      \node[rectangle, draw=green, fill=green!10, minimum width=4cm] (mha) at (0,4) {Multi-Head Attention};
+      \node[circle, draw=black, fill=white] (add1) at (0,5.2) {$+$};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=4cm] (norm1) at (0,6.2) {Layer Norm};
+      
+      \node[rectangle, draw=green, fill=green!10, minimum width=4cm] (ffn) at (0,7.5) {Feed Forward};
+      \node[circle, draw=black, fill=white] (add2) at (0,8.7) {$+$};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=4cm] (norm2) at (0,9.7) {Layer Norm};
+      
+      % Connections inside
+      \draw[->, thick] (add_pe) -- (mha);
+      \draw[->, thick] (mha) -- (add1);
+      \draw[->, thick] (add1) -- (norm1);
+      \draw[->, thick] (norm1) -- (ffn);
+      \draw[->, thick] (ffn) -- (add2);
+      \draw[->, thick] (add2) -- (norm2);
+      
+      % Residuals
+      \draw[->, thick] (0,3.3) -- (-2,3.3) -- (-2,5.2) -- (add1);
+      \draw[->, thick] (0,6.8) -- (-2,6.8) -- (-2,8.7) -- (add2);
+      
+      % Output
+      \node[rectangle, draw=red, fill=red!10, minimum width=4cm] (out) at (0,11) {Output};
+      \draw[->, thick] (norm2) -- (out);
+      
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+
 \begin{frame}{A Critical Question...}
   
   \begin{center}
@@ -893,6 +943,102 @@
   \end{alertblock}
   
 \end{frame}
+
+\begin{frame}{Encoder vs. Decoder-Only Transformers}
+  
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Encoder-Only (e.g., BERT)}
+        \begin{itemize}
+          \item \textbf{Core function}: \textbf{Just encodes} the input sequence into rich contextual representations.
+          \item Processes the entire input sequence simultaneously.
+          \item Excellent for understanding tasks like classification and search.
+        \end{itemize}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Decoder-Only (e.g., GPT, Gemini)}
+        \begin{itemize}
+          \item \textbf{Core function}: Generates sequence \textbf{autoregressively}.
+          \item Generates text \textbf{one token at a time}, using previous tokens as context.
+          \item Excellent for generative tasks and conversational AI.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{5mm}
+  \begin{center}
+    \textbf{Key Takeaway}: Encoders \textit{understand} all at once; Decoders \textit{generate} one step at a time.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Transformer Encoder: Full Context Encoding}
+  
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
+      % Inputs
+      \node[circle, draw=blue, fill=blue!10] (x0) at (0,0) {$x_0$};
+      \node[circle, draw=blue, fill=blue!10] (x1) at (1.5,0) {$x_1$};
+      \node[circle, draw=blue, fill=blue!10] (x2) at (3,0) {$x_2$};
+      
+      % Box
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=4cm, minimum height=0.8cm] (enc) at (1.5,1.5) {Transformer Encoder};
+      
+      % Outputs
+      \node[circle, draw=green, fill=green!10] (e0) at (0,3) {$e_0$};
+      \node[circle, draw=green, fill=green!10] (e1) at (1.5,3) {$e_1$};
+      \node[circle, draw=red, fill=red!20, thick] (e2) at (3,3) {$e_2$}; % Highlighted
+      
+      % Connections
+      \draw[->, thick] (x0) -- (0,1.1);
+      \draw[->, thick] (x1) -- (1.5,1.1);
+      \draw[->, thick] (x2) -- (3,1.1);
+      
+      \draw[->, thick] (0,1.9) -- (e0);
+      \draw[->, thick] (1.5,1.9) -- (e1);
+      \draw[->, thick] (3,1.9) -- (e2);
+      
+      \node[align=left, right=0.5cm of enc] {\footnotesize Outputs $e_i$ encode info\\ \footnotesize from the entire input.};
+    \end{tikzpicture}
+  \end{center}
+  
+\end{frame}
+
+\begin{frame}{Transformer Decoder: Autoregressive Generation}
+  
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
+      % Inputs
+      \node[circle, draw=blue, fill=blue!10] (x0) at (0,0) {$x_0$};
+      \node[circle, draw=blue, fill=blue!10] (x1) at (1.5,0) {$x_1$};
+      \node[circle, draw=orange, fill=orange!10] (y0) at (3,0) {$y_0$};
+      
+      % Box
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=4cm, minimum height=0.8cm] (dec) at (1.5,1.5) {Transformer Decoder};
+      
+      % Outputs
+      \node[circle, draw=orange, fill=orange!10] (y1) at (3,3) {$y_1$};
+      \node[circle, draw=orange, fill=orange!10, opacity=0.3] (y2) at (4.5,3) {$y_2$};
+      
+      % Connections
+      \draw[->, thick] (x0) -- (0,1.1);
+      \draw[->, thick] (x1) -- (1.5,1.1);
+      \draw[->, thick] (y0) -- (3,1.1);
+      
+      \draw[->, thick] (3,1.9) -- (y1);
+      
+      % Recursive connection
+      \draw[->, thick, red, bend left=30] (y1) to (4.5,0);
+      \node[below] at (4.5,0) {\footnotesize Next Input};
+      
+      \node[align=left, right=0.5cm of dec] {\footnotesize Generates one by one.\\ \footnotesize Can model any $p(y|x)$.};
+    \end{tikzpicture}
+  \end{center}
+  
+\end{frame}
+
 
 
 
