@@ -830,7 +830,39 @@
 
 
 
-\begin{frame}{The Transformer Encoder Layer} % Slide 22
+\begin{frame}{A Critical Question...} % Slide 22
+  
+  \begin{center}
+    \Large \bfseries Wait... How does Self-Attention know the sequence order?
+  \end{center}
+  
+  \vspace{3mm}
+  
+  \begin{itemize}
+    \item \textbf{Recurrent Networks (RNNs)}:
+      \begin{itemize}
+        \item See inputs \textbf{one by one} (sequentially).
+        \item Accumulate sequence information progressively in the hidden state $h$.
+      \end{itemize}
+    
+    \vspace{3mm}
+    
+    \item \textbf{Self-Attention}:
+      \begin{itemize}
+        \item Compares \textbf{each input with every other input} simultaneously.
+        \item No inherent notion of time or position.
+      \end{itemize}
+  \end{itemize}
+
+  \begin{alertblock}
+    If it compares all inputs at once, how does it know the \textbf{ordering} of the sequence?
+    \textbf{Example:} The Self-Attention we learned so far would model ``\textit{The cat sat on the mat}'' and ``\textit{mat sat The on the cat}'' in the exact same way!
+  \end{alertblock}
+  
+\end{frame}
+
+
+\begin{frame}{The Transformer Encoder Layer} % Slide 23
   \begin{center}
     \begin{tikzpicture}[scale=0.7]
       % Nodes
@@ -863,7 +895,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Complete Transformer Architecture}
+\begin{frame}{Complete Transformer Architecture} % Slide 24
   \begin{center}
     \begin{tikzpicture}[scale=0.55, every node/.style={scale=0.55}]
       % Inputs
@@ -912,39 +944,7 @@
   \end{center}
 \end{frame}
 
-
-\begin{frame}{A Critical Question...}
-  
-  \begin{center}
-    \Large \bfseries Wait... How does Self-Attention know the sequence order?
-  \end{center}
-  
-  \vspace{3mm}
-  
-  \begin{itemize}
-    \item \textbf{Recurrent Networks (RNNs)}:
-      \begin{itemize}
-        \item See inputs \textbf{one by one} (sequentially).
-        \item Accumulate sequence information progressively in the hidden state $h$.
-      \end{itemize}
-    
-    \vspace{3mm}
-    
-    \item \textbf{Self-Attention}:
-      \begin{itemize}
-        \item Compares \textbf{each input with every other input} simultaneously.
-        \item No inherent notion of time or position.
-      \end{itemize}
-  \end{itemize}
-
-  \begin{alertblock}
-    If it compares all inputs at once, how does it know the \textbf{ordering} of the sequence?
-    \textbf{Example:} The Self-Attention we learned so far would model ``\textit{The cat sat on the mat}'' and ``\textit{mat sat The on the cat}'' in the exact same way!
-  \end{alertblock}
-  
-\end{frame}
-
-\begin{frame}{Encoder vs. Decoder-Only Transformers}
+\begin{frame}{Encoder vs. Decoder-Only Transformers} % Slide 25
   
   \begin{columns}[T]
     \begin{column}{0.48\textwidth}
@@ -974,7 +974,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Transformer Encoder: Full Context Encoding}
+\begin{frame}{Transformer Encoder: Full Context Encoding} % Slide 26
   
   \begin{center}
     \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
@@ -1006,7 +1006,7 @@
   
 \end{frame}
 
-\begin{frame}{Transformer Decoder: Autoregressive Generation}
+\begin{frame}{Transformer Decoder: Autoregressive Generation} % Slide 27
   
   \begin{center}
     \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
@@ -1042,7 +1042,7 @@
 
 
 
-\begin{frame} % Slide 23
+\begin{frame} % Slide 28
 
 \begin{itemize}
     \item Transformers use self-attention as their primary building block
@@ -1060,7 +1060,7 @@
 \end{frame}
 
 
-\begin{frame}{Positional Encoding in Transformers} % Slide 24
+\begin{frame}{Positional Encoding in Transformers} % Slide 29
   
   
   \begin{itemize}
@@ -1080,7 +1080,7 @@
     
 
     
-\begin{frame} % Slide 25
+\begin{frame} % Slide 30
 \begin{center}
     \begin{tikzpicture}[scale=0.75]
       % Token embeddings
@@ -1118,7 +1118,7 @@
 \end{frame}
 
 
-\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 26
+\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 31
   \begin{columns}[T] % Align columns at the top
     
     \begin{column}{0.5\textwidth}
@@ -1152,7 +1152,7 @@
 
 \end{frame}
 
-\begin{frame} % Slide 27
+\begin{frame} % Slide 32
 
 \resizebox{\textwidth}{!}{% Resize table to fit slide width
     \begin{tabular}{|l|l|l|}
@@ -1173,7 +1173,7 @@
 
 \section{Regularization}
 
-\begin{frame}{Dropout Regularization} % Slide 28
+\begin{frame}{Dropout Regularization} % Slide 33
   \begin{center}
     \begin{tikzpicture}
       % Standard network
@@ -1283,7 +1283,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 29
+\begin{frame} % Slide 34
 
 \begin{itemize}
     \item \textbf{Dropout}: Randomly "drops out" units during training with probability $p$
@@ -1297,7 +1297,7 @@
     
 \end{frame}
 
-\begin{frame}{Batch Normalization} % Slide 30
+\begin{frame}{Batch Normalization} % Slide 35
   
   \begin{itemize}
     \item \textbf{Batch Normalization}: Normalizes layer inputs within each mini-batch
@@ -1314,7 +1314,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame} % Slide 31
+\begin{frame} % Slide 36
 \begin{center}
     \begin{tikzpicture}
       % Input batch visualization
@@ -1359,7 +1359,7 @@
 
 
 
-\begin{frame}{ReLU and Its Variants} % Slide 32
+\begin{frame}{ReLU and Its Variants} % Slide 37
 
   \begin{itemize}
     \item \textbf{ReLU} ($f(x) = \max(0,x)$): Most common activation function
@@ -1379,7 +1379,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Skip Connections} % Slide 33
+\begin{frame}{Skip Connections} % Slide 38
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Standard network
@@ -1424,7 +1424,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 34
+\begin{frame} % Slide 39
 
 \begin{itemize}
     \item \textbf{Skip connections} (or residual connections): Allow information to bypass layers
@@ -1442,7 +1442,7 @@
     
 \end{frame}
 
-\begin{frame}{Summary} % Slide 35
+\begin{frame}{Summary} % Slide 40
   \begin{itemize}
     \item \textbf{Evolution of sequential models}:
       \begin{itemize}
@@ -1465,7 +1465,7 @@
 
 
 
-\begin{frame} % Slide 36
+\begin{frame} % Slide 41
     
 \end{frame}
 
