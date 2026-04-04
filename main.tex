@@ -863,6 +863,38 @@
   \end{center}
 \end{frame}
 
+\begin{frame}{A Critical Question...}
+  
+  \begin{center}
+    \Large \bfseries Wait... How does Self-Attention know the sequence order?
+  \end{center}
+  
+  \vspace{3mm}
+  
+  \begin{itemize}
+    \item \textbf{Recurrent Networks (RNNs)}:
+      \begin{itemize}
+        \item See inputs \textbf{one by one} (sequentially).
+        \item Accumulate sequence information progressively in the hidden state $h$.
+      \end{itemize}
+    
+    \vspace{3mm}
+    
+    \item \textbf{Self-Attention}:
+      \begin{itemize}
+        \item Compares \textbf{each input with every other input} simultaneously.
+        \item No inherent notion of time or position.
+      \end{itemize}
+  \end{itemize}
+
+  \begin{alertblock}
+    If it compares all inputs at once, how does it know the \textbf{ordering} of the sequence?
+    \textbf{Example:} The Self-Attention we learned so far would model ``\textit{The cat sat on the mat}'' and ``\textit{mat sat The on the cat}'' in the exact same way!
+  \end{alertblock}
+  
+\end{frame}
+
+
 
 \begin{frame} % Slide 23
 
