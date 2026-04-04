@@ -355,7 +355,7 @@
       
       % Score computation
       \foreach \i in {0,...,4}{
-        \draw[->, thick] (q)  -- (h\i)
+        \draw[->, thick] (q)  -- (h\i);
       }
       
       % Attention weights (after softmax)
@@ -367,7 +367,7 @@
       % Weighted connections
       \foreach \i/\w in {0/0.1, 1/0.2, 2/0.4, 3/0.2, 4/0.1}{
         \draw[->, thick, opacity=\w*2+0.2] (h\i) -- (c);
-        \draw[->, thick] (h\i) -- (a)
+        \draw[->, thick] (h\i) -- (a);
       }
       
       \draw[->] (a) -- (c);
@@ -738,7 +738,7 @@
       Processing Style & Sequential / Recurrent[1][5] & Parallel / Attention-based[1][5] \\ \hline
       Parallelism & Limited[2][4] & High[2][4] \\ \hline
       Long-Range Dependencies & Challenging (RNN) / Improved (LSTM)[1][2][3] & Excellent Handling[1][2][3] \\ \hline
-      Core Mechanism & Hidden State Passing / Gates (LSTM)[1][6] & Self-Attention & Positional Encoding[1][6] \\ \hline
+      Core Mechanism & Hidden State Passing / Gates (LSTM)[1][6] & Self-Attention \& Positional Encoding[1][6] \\ \hline
       Training Speed & Slower (sequential bottleneck)[2][4] & Faster on large data (parallel)[1][2][3] \\ \hline
       Resource Needs & Moderate / Higher (LSTM)[1][4] & Very High (Data, Compute, Memory)[2][4][5] \\ \hline
       Scalability & Limited[2] & Highly Scalable[2] \\ \hline
@@ -948,7 +948,7 @@
       \end{itemize}
     \item \textbf{Variants} address ReLU limitations:
       \begin{itemize}
-        \item \textbf{Leaky ReLU}: Allows small negative values ($f(x) = \max(αx, x)$ where $α$ is small)
+        \item \textbf{Leaky ReLU}: Allows small negative values ($f(x) = \max(\alpha x, x)$ where $\alpha$ is small)
         \item \textbf{ELU}: Exponential Linear Unit, smooth negative part
         \item \textbf{GELU}: Used in transformers, combines ReLU and sigmoid
         \item \textbf{SiLU/Swish}: $f(x) = x \cdot \sigma(x)$, self-gated activation
