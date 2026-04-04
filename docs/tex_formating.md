@@ -20,3 +20,11 @@ To help with navigation and reference, slide numbers should be added as comments
   ...
 \end{frame}
 ```
+
+## Slide Aspect Ratio
+The presentation uses a 16:9 aspect ratio, which provides more horizontal space than the standard 4:3 ratio.
+
+### Rules:
+1.  **Setting**: Ensure `\documentclass[aspectratio=169]{beamer}` is used in the main file.
+2.  **Layout**: Take advantage of the extra width for wide diagrams (e.g., TikZ diagrams showing sequential steps).
+3.  **Compilation Warnings**: Since LaTeX's default box calculations might still assume a standard width in some contexts, slight "Overfull \hbox" warnings (e.g., less than 15-20pt) can be ignored if the content fits visually on the 16:9 slide.

@@ -521,7 +521,93 @@
     
 \end{frame}
 
-\begin{frame}{Self-Attention: Attending to Your Own Sequence} % Slide 17
+\begin{frame}{Detailed Attention Encoder-Decoder Structure} % Slide 17
+  \begin{center}
+    \begin{tikzpicture}[
+      scale=0.6,
+      block/.style={rectangle, draw, fill=blue!20, minimum size=0.6cm, font=\small},
+      cbox/.style={circle, draw, fill=orange!20, minimum size=0.6cm, font=\small},
+      ibox/.style={rectangle, draw, fill=green!20, minimum size=0.6cm, font=\small},
+      obox/.style={rectangle, draw, fill=red!20, minimum size=0.6cm, font=\small},
+      sbox/.style={rectangle, draw, fill=purple!20, minimum size=0.6cm, font=\small}
+    ]
+      % Encoder
+      % Inputs
+      \node[ibox] (x1) at (0,0) {I};
+      \node[ibox] (x2) at (2.5,0) {am};
+      \node[ibox] (x3) at (5.0,0) {learning};
+
+      % Layer 1
+      \node[block] (h11) at (0,2.5) {$h_1^{(1)}$};
+      \node[block] (h21) at (2.5,2.5) {$h_2^{(1)}$};
+      \node[block] (h31) at (5.0,2.5) {$h_3^{(1)}$};
+      \draw[->, thick] (x1) -- (h11);
+      \draw[->, thick] (x2) -- (h21);
+      \draw[->, thick] (x3) -- (h31);
+      \draw[->, thick] (h11) -- (h21);
+      \draw[->, thick] (h21) -- (h31);
+
+      % Layer 2
+      \node[block] (h12) at (0,5.0) {$h_1^{(2)}$};
+      \node[block] (h22) at (2.5,5.0) {$h_2^{(2)}$};
+      \node[block] (h32) at (5.0,5.0) {$h_3^{(2)}$};
+      \draw[->, thick] (h11) -- (h12);
+      \draw[->, thick] (h21) -- (h22);
+      \draw[->, thick] (h31) -- (h32);
+      \draw[->, thick] (h12) -- (h22);
+      \draw[->, thick] (h22) -- (h32);
+
+      % Attention Context Vector
+      \node[circle, draw, fill=red!20, minimum size=0.6cm, font=\small] (q) at (7.5,5.0) {$q$};
+      \node[cbox] (c) at (10.0,5.0) {$c$};
+      \node[above=0.1cm of c, font=\tiny] {Attention Context};
+      \draw[->, thick] (h32) -- (q);
+      \draw[->, thick] (q) -- (c);
+      \draw[->, thick, bend left=30] (h12) to (c);
+      \draw[->, thick, bend left=30] (h22) to (c);
+      \draw[->, thick, bend left=30] (h32) to (c);
+
+      % Decoder
+      % Layer 1
+      \node[sbox] (s11) at (12.5,2.5) {$s_1^{(1)}$};
+      \node[sbox] (s21) at (15.0,2.5) {$s_2^{(1)}$};
+      \node[sbox] (s31) at (17.5,2.5) {$s_3^{(1)}$};
+      \draw[->, thick] (s11) -- (s21);
+      \draw[->, thick] (s21) -- (s31);
+
+      % Layer 2
+      \node[sbox] (s12) at (12.5,5.0) {$s_1^{(2)}$};
+      \node[sbox] (s22) at (15.0,5.0) {$s_2^{(2)}$};
+      \node[sbox] (s32) at (17.5,5.0) {$s_3^{(2)}$};
+      \draw[->, thick] (s11) -- (s12);
+      \draw[->, thick] (s21) -- (s22);
+      \draw[->, thick] (s31) -- (s32);
+      \draw[->, thick] (s12) -- (s22);
+      \draw[->, thick] (s22) -- (s32);
+
+      % Connection from Attention Context to Dec L1
+      \draw[->, thick] (c) -- (s11);
+
+      % Outputs
+      \node[obox] (y1) at (12.5,7.5) {{\tamilfont நான்}};
+      \node[obox] (y2) at (15.0,7.5) {{\tamilfont கற்கிறேன்}};
+      \node[obox] (y3) at (17.5,7.5) {$\langle \text{HALT} \rangle$};
+      \draw[->, thick] (s12) -- (y1);
+      \draw[->, thick] (s22) -- (y2);
+      \draw[->, thick] (s32) -- (y3);
+
+      % Labels
+      \node at (2.5,-0.7) {English Input};
+      \node at (15.0,8.2) {Tamil Output};
+      \node[left=0.2cm of h11] {Enc L1};
+      \node[left=0.2cm of h12] {Enc L2};
+      \node[right=0.2cm of s31] {Dec L1};
+      \node[right=0.2cm of s32] {Dec L2};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Self-Attention: Attending to Your Own Sequence} % Slide 18
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Input tokens
@@ -560,7 +646,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Self-Attention: Generating Queries, Keys, Values} % Slide 18
+\begin{frame}{Self-Attention: Generating Queries, Keys, Values} % Slide 19
   \frametitle{From hidden Embeddings to Q, K, V} % Alternative title if preferred
   
   \begin{center}
@@ -600,7 +686,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 19
+\begin{frame} % Slide 20
 
 \begin{itemize}
     \item For each input embedding $h_i$ (or $x_i$) in the sequence:
@@ -618,7 +704,7 @@
 \end{frame}
 
 
-\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention} % Slide 20
+\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention} % Slide 21
   \frametitle{Mapping the Formulas}
 
   Let's break down the Self-Attention formula and relate it to the standard steps:
@@ -634,7 +720,7 @@
 
 \end{frame}
 
-\begin{frame} % Slide 21
+\begin{frame} % Slide 22
 
 \begin{columns}[T] % Top-aligned columns
     \begin{column}{0.3\textwidth}
@@ -661,14 +747,14 @@
     
 \end{frame}
 
-\begin{frame} % Slide 22
+\begin{frame} % Slide 23
 \begin{alertblock}{Key Insight}
     Self-attention performs the same fundamental steps (Score $->$ Weights $->$ Weighted Sum) but does it \textbf{in parallel for all positions} in the sequence using matrix operations (Q, K, V matrices). Instead of one query $q$ and multiple $h_i$ (keys/values), every position $j$ acts as a query ($q_j$) attending to all positions $i$ (using $k_i$ and $v_i$).
 \end{alertblock}
 \end{frame}
 
 
-\begin{frame}{Multi-Head Self-Attention} % Slide 23
+\begin{frame}{Multi-Head Self-Attention} % Slide 24
   \begin{center}
     \begin{tikzpicture}[scale=0.7]
       % Input
@@ -713,7 +799,7 @@
 \end{frame}
 
 
-\begin{frame} % Slide 24
+\begin{frame} % Slide 25
 \begin{itemize}
     \item Multi-head attention performs attention multiple times in parallel
     \item Each "head" learns different types of relationships between positions
@@ -729,7 +815,7 @@
 \end{frame}
 
 
-\begin{frame}{Transformer Architecture} % Slide 25
+\begin{frame}{Transformer Architecture} % Slide 26
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Encoder stack
@@ -764,7 +850,7 @@
 \end{frame}
 
 
-\begin{frame} % Slide 26
+\begin{frame} % Slide 27
 
 \begin{itemize}
     \item Transformers use self-attention as their primary building block
@@ -782,7 +868,7 @@
 \end{frame}
 
 
-\begin{frame}{Positional Encoding in Transformers} % Slide 27
+\begin{frame}{Positional Encoding in Transformers} % Slide 28
   
   
   \begin{itemize}
@@ -802,7 +888,7 @@
     
 
     
-\begin{frame} % Slide 28
+\begin{frame} % Slide 29
 \begin{center}
     \begin{tikzpicture}[scale=0.75]
       % Token embeddings
@@ -840,7 +926,7 @@
 \end{frame}
 
 
-\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 29
+\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 30
   \begin{columns}[T] % Align columns at the top
     
     \begin{column}{0.5\textwidth}
@@ -874,7 +960,7 @@
 
 \end{frame}
 
-\begin{frame} % Slide 30
+\begin{frame} % Slide 31
 
 \resizebox{\textwidth}{!}{% Resize table to fit slide width
     \begin{tabular}{|l|l|l|}
@@ -895,7 +981,7 @@
 
 \section{Regularization}
 
-\begin{frame}{Dropout Regularization} % Slide 31
+\begin{frame}{Dropout Regularization} % Slide 32
   \begin{center}
     \begin{tikzpicture}
       % Standard network
@@ -1005,7 +1091,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 32
+\begin{frame} % Slide 33
 
 \begin{itemize}
     \item \textbf{Dropout}: Randomly "drops out" units during training with probability $p$
@@ -1019,7 +1105,7 @@
     
 \end{frame}
 
-\begin{frame}{Batch Normalization} % Slide 33
+\begin{frame}{Batch Normalization} % Slide 34
   
   \begin{itemize}
     \item \textbf{Batch Normalization}: Normalizes layer inputs within each mini-batch
@@ -1036,7 +1122,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame} % Slide 34
+\begin{frame} % Slide 35
 \begin{center}
     \begin{tikzpicture}
       % Input batch visualization
@@ -1081,7 +1167,7 @@
 
 
 
-\begin{frame}{ReLU and Its Variants} % Slide 35
+\begin{frame}{ReLU and Its Variants} % Slide 36
 
   \begin{itemize}
     \item \textbf{ReLU} ($f(x) = \max(0,x)$): Most common activation function
@@ -1101,7 +1187,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Skip Connections} % Slide 36
+\begin{frame}{Skip Connections} % Slide 37
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Standard network
@@ -1146,7 +1232,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 37
+\begin{frame} % Slide 38
 
 \begin{itemize}
     \item \textbf{Skip connections} (or residual connections): Allow information to bypass layers
@@ -1164,7 +1250,7 @@
     
 \end{frame}
 
-\begin{frame}{Summary} % Slide 38
+\begin{frame}{Summary} % Slide 39
   \begin{itemize}
     \item \textbf{Evolution of sequential models}:
       \begin{itemize}
@@ -1187,7 +1273,7 @@
 
 
 
-\begin{frame} % Slide 39
+\begin{frame} % Slide 40
     
 \end{frame}
 
