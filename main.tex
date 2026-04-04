@@ -1,0 +1,1053 @@
+\documentclass[5pt,aspectratio=169]{beamer}
+\usetheme{metropolis}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{pgfplots}
+\usetikzlibrary{arrows,shapes,positioning,fit,bayesnet,calc,decorations.pathreplacing,backgrounds}
+
+
+
+
+% Theme settings
+%\usetheme{Madrid}
+%\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{footline}[frame number]
+
+% Title information
+\title{Deep Learning Foundations: Sequence Models, Attention, and Regularization}
+\author{Mari Ganesh Kumar}
+\date{\today}
+
+\AtBeginSection[]{
+  \begin{frame}
+    \vfill
+    \centering
+    \begin{beamercolorbox}[sep=8pt,center]{title}
+      \usebeamerfont{title}\insertsectionhead\par%
+    \end{beamercolorbox}
+    \vfill
+  \end{frame}
+}
+
+\begin{document}
+
+% Title slide
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Why Sequence Learning Matters}
+  
+    \begin{itemize}
+      \item How do we process \textbf{variable-length} data (text, speech, time-series)?
+      \item How to model \textbf{temporal relationships} and \textbf{long-range dependencies}?
+      \item How to handle \textbf{ordered context} where position matters?
+    \end{itemize}
+
+  
+  \begin{alertblock}{Limitations of MLP/CNN}
+    \begin{itemize}
+      \item Fixed input/output sizes
+      \item No inherent notion of order/time
+      \item Struggles with long-distance relationships
+      \item Can't share parameters across positions
+    \end{itemize}
+  \end{alertblock}
+\end{frame}
+
+
+\begin{frame}{Recurrent Neural Networks}
+  \begin{center}
+    \begin{tikzpicture}[x=1.5cm,y=1.5cm]
+      % Unrolled RNN
+      \foreach \t in {0,1,2}{
+        % Hidden state
+        \node[circle,draw=blue,fill=blue!20,minimum size=1cm] (h\t) at (\t*2,0) {$h_{\t}$};
+        % Input
+        \node[rectangle,draw=green,fill=green!20,minimum size=0.8cm] (x\t) at (\t*2,-1.5) {$x_{\t}$};
+        % Output
+        \node[rectangle,draw=red,fill=red!20,minimum size=0.8cm] (y\t) at (\t*2,1.5) {$y_{\t}$};
+        
+        % Connections
+        \draw[->,thick] (x\t) -- (h\t);
+        \draw[->,thick] (h\t) -- (y\t);
+        
+        % Recurrent connection
+        \ifnum\t>0
+          \draw[->,thick,bend left=30] (h\the\numexpr\t-1) -- (h\t);
+        \fi
+      }
+      
+      % Dots for continuation
+      \node at (6.5,0) {$\ldots$};
+    \end{tikzpicture}
+  \end{center}
+  
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item RNNs process sequential data by maintaining a hidden state that captures information from past inputs
+    \item The same weights are reused at each time step, allowing RNNs to handle variable-length sequences
+    \item At each step $t$: $h_t = \tanh(W_{xh}x_t + W_{hh}h_{t-1} + b_h)$
+    \item Output at step $t$: $y_t = W_{hy}h_t + b_y$
+  \end{itemize}
+    
+\end{frame}
+
+
+\begin{frame}{Backpropagation Through Time}
+  \begin{center}
+    \begin{tikzpicture}[x=1.8cm,y=1.5cm]
+      % Unrolled RNN with gradient flow
+      \foreach \t in {0,1,2}{
+        % Hidden state
+        \node[circle,draw=blue,fill=blue!20,minimum size=1cm] (h\t) at (\t*2,0) {$h_{\t}$};
+        % Input
+        \node[rectangle,draw=green,fill=green!20,minimum size=0.8cm] (x\t) at (\t*2,-1.5) {$x_{\t}$};
+        % Output
+        \node[rectangle,draw=red,fill=red!20,minimum size=0.8cm] (y\t) at (\t*2,1.5) {$y_{\t}$};
+        % Loss
+        \node[rectangle,draw=purple,fill=purple!20,minimum size=0.8cm] (L\t) at (\t*2,2.5) {$L_{\t}$};
+        
+        % Forward connections
+        \draw[->,thick,black] (x\t) -- (h\t);
+        \draw[->,thick,black] (h\t) -- (y\t);
+        \draw[->,thick,black] (y\t) -- (L\t);
+        
+        % Recurrent connection
+        \ifnum\t>0
+          \draw[->,thick,black] (h\the\numexpr\t-1) -- (h\t);
+        \fi
+      }
+      
+      % Backward gradient flow
+      \foreach \t in {2,1,0}{
+        \draw[->,thick,red,dashed] (L\t) -- (y\t);
+        \draw[->,thick,red,dashed] (y\t) -- (h\t);
+        \ifnum\t<2
+          \draw[->,thick,red,dashed,bend right=30] (h\the\numexpr\t+1) -- (h\t);
+        \fi
+      }
+      
+    \end{tikzpicture}
+  \end{center}
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item BPTT unfolds the network through time and applies standard backpropagation
+    \item Gradients flow backward through time steps (red dashed arrows)
+    \item Challenge: Vanishing/exploding gradient problem
+    \item Vanishing: Gradients become too small as they flow backward through many time steps
+    \item Exploding: Gradients become too large, causing unstable training
+  \end{itemize}
+    
+\end{frame}
+
+
+\begin{frame}{Limitations of RNNs}
+  \begin{center}
+    \begin{tikzpicture}[x=1.5cm,y=1.5cm]
+      % Gradient flow visualization
+      \foreach \t in {0,1,...,5}{
+        % Hidden state
+        \node[circle,draw=blue,fill=blue!20,minimum size=0.8cm] (h\t) at (\t,0) {$h_{\t}$};
+        
+        % Recurrent connections
+        \ifnum\t>0
+          \draw[->,thick] (h\the\numexpr\t-1) -- (h\t);
+        \fi
+      }
+      
+      % Gradient flow
+      \draw[<-,thick,red,dashed] (h0) -- ++(-1,0) node[left] {Gradient};
+      
+      % Gradient magnitude visualization
+      \foreach \t/\s in {5/1.0, 4/0.7, 3/0.4, 2/0.2, 1/0.1, 0/0.05}{
+        \draw[<-,thick,red,dashed,opacity=\s] (h\t) -- ++(0,-1);
+      }
+      
+      \node at (2.5,-1.5) {Vanishing gradient over time steps};
+    \end{tikzpicture}
+  \end{center}
+  
+  \begin{itemize}
+    \item \textbf{Vanishing gradient problem}: Difficulty learning long-term dependencies
+    \item \textbf{Exploding gradient problem}: Unstable training with large weight updates
+    \item \textbf{Short-term memory}: Information from many steps ago gets "forgotten"
+    \item \textbf{Computational inefficiency}: Sequential processing limits parallelization
+    \item LSTMs and GRUs were developed to address some of these limitations
+  \end{itemize}
+\end{frame}
+
+
+\begin{frame}{RNN vs LSTM: Core Differences}
+  \begin{columns}[T]
+    \begin{column}{0.45\textwidth}
+      \begin{block}{RNN (Recurrent Neural Network)}
+        \begin{tikzpicture}[scale=0.7]
+          % RNN cell
+          \node[circle,draw=blue,fill=blue!20] (h) at (0,0) {$h_t$};
+          \node[rectangle,draw=green,fill=green!20] (x) at (-1.5,-1.5) {$x_t$};
+          \node[rectangle,draw=red,fill=red!20] (y) at (1.5,-1.5) {$y_t$};
+          
+          \draw[->] (x) -- (h);
+          \draw[->] (h) -- (y);
+          \draw[->,bend left=30] (h) to[out=150,in=210] (-1.5,0.5) -- (h);
+        \end{tikzpicture}
+        
+        \begin{itemize}
+          \item Single hidden state $h_t$
+          \item Basic recurrent connection
+          \item Struggles with long sequences
+          \item Prone to vanishing gradients
+        \end{itemize}
+      \end{block}
+    \end{column}
+    
+    \begin{column}{0.55\textwidth}
+      \begin{block}{LSTM (Long Short-Term Memory)}
+        \begin{tikzpicture}[scale=0.7]
+          % LSTM cell
+          \node[circle,draw=blue,fill=blue!20] (c) at (0,0) {$C_t$};
+          \node[rectangle,draw=orange,fill=orange!20] (f) at (-1.5,1.5) {Forget};
+          \node[rectangle,draw=purple,fill=purple!20] (i) at (1.5,1.5) {Input};
+          \node[rectangle,draw=green!50!black,fill=green!20] (o) at (0,-1.5) {Output};
+          
+          \draw[->] (f) -- (c);
+          \draw[->] (i) -- (c);
+          \draw[->] (c) -- (o);
+          \draw[->,dashed] (c) to[out=180,in=270] (-1.5,0.5) -- (f);
+        \end{tikzpicture}
+        
+        \begin{itemize}
+          \item Cell state $C_t$ + hidden state $h_t$
+          \item Gating mechanisms (3 gates)
+          \item Controls information flow
+          \item Handles long-term dependencies
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{5mm}
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{tabular}{|l|l|l|}
+    \hline
+    \textbf{Aspect} & \textbf{RNN} & \textbf{LSTM} \\
+    \hline
+    Memory & Short-term only[2] & Long-term + short-term[1] \\
+    \hline
+    Gates & None[5] & 3 (Input, Forget, Output)[4] \\
+    \hline
+    Gradient Issues & Vanishing/Exploding[6] & Mitigated via gates[3] \\
+    \hline
+    Parameters & Fewer[5] & 4$\times$ more[5] \\
+    \hline
+    Use Cases & Simple sequences[3] & Complex temporal data[5] \\
+    \hline
+  \end{tabular}
+    
+\end{frame}
+
+
+\begin{frame}{Attention Mechanisms: Introduction}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8]
+      % Encoder-Decoder with attention
+      % Encoder
+      \foreach \i in {0,1,2,3}{
+        \node[circle,draw=blue,fill=blue!20,minimum size=0.8cm] (e\i) at (\i*1.5,0) {$e_{\i}$};
+        \node[rectangle,draw=green,fill=green!20,minimum size=0.6cm] (x\i) at (\i*1.5,-1.5) {$x_{\i}$};
+        \draw[->] (x\i) -- (e\i);
+        
+        \ifnum\i>0
+          \draw[->] (e\the\numexpr\i-1) -- (e\i);
+        \fi
+      }
+      
+      % Decoder
+      \foreach \i in {0,1,2}{
+        \node[circle,draw=red,fill=red!20,minimum size=0.8cm] (d\i) at (\i*2+1,3) {$d_{\i}$};
+        \node[rectangle,draw=purple,fill=purple!20,minimum size=0.6cm] (y\i) at (\i*2+1,4.5) {$y_{\i}$};
+        \draw[->] (d\i) -- (y\i);
+        
+        \ifnum\i>0
+          \draw[->] (d\the\numexpr\i-1) -- (d\i);
+        \fi
+      }
+      
+      % Attention connections
+      \foreach \i in {0,1,2}{
+        \foreach \j in {0,1,2,3}{
+          \draw[->, dotted, opacity=0.3+0.7*rand] (e\j) -- (d\i);
+        }
+      }
+      
+      % Attention weights highlight
+      \draw[->, very thick, red] (e1) -- (d1);
+      \draw[->, very thick, orange] (e2) -- (d1);
+      
+      \node[align=center] at (7,1.5) {Attention weights\\ prioritize relevant\\ encoder states};
+    \end{tikzpicture}
+  \end{center}
+  
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item Attention mechanisms allow models to focus on the most relevant parts of input data[3]
+    \item Inspired by human cognitive attention: ability to selectively focus on important details
+    \item Mathematically, attention computes \textbf{attention weights} reflecting relative importance of inputs
+    \item Enables efficient use of information while maintaining access to full context
+    \item First introduced by Bahdanau et al. (2014) to improve machine translation
+  \end{itemize}
+    
+\end{frame}
+
+
+\begin{frame}{Attention Mechanism: How It Works}
+  
+  
+  \begin{align}
+    \text{score}(q, h_i) &= \text{alignment function}(q, h_i)\\
+    \alpha_i &= \frac{\exp(\text{score}(q, h_i))}{\sum_j \exp(\text{score}(q, h_j))}\\
+    c &= \sum_i \alpha_i h_i
+  \end{align}
+  
+  \begin{itemize}
+    \item \textbf{Query} ($q$): Current decoder state asking "what should I focus on?"
+    \item \textbf{Keys/Values} ($h_i$): Encoder states containing information
+    \item \textbf{Scores}: Measure of relevance between query and each key
+    \item \textbf{Attention weights} ($\alpha_i$): Normalized scores using softmax
+    \item \textbf{Context vector} ($c$): Weighted sum of values based on attention weights
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+
+\begin{center}
+    \begin{tikzpicture}[scale=1]
+      % Attention computation
+      % Source sequence (encoder states)
+      \foreach \i in {0,...,4}{
+        \node[circle,draw=blue,fill=blue!20,minimum size=0.7cm] (h\i) at (\i*1.2,0) {$h_{\i}$};
+      }
+      
+      % Query vector
+      \node[circle,draw=red,fill=red!20,minimum size=0.7cm] (q) at (2.4,3) {$q$};
+      
+      % Score computation
+      \foreach \i in {0,...,4}{
+        \draw[->, thick] (q)  -- (h\i)
+      }
+      
+      % Attention weights (after softmax)
+      \node[rectangle,draw=orange,fill=orange!20,minimum width=5.5cm, minimum height=0.7cm] (a) at (2.4,-1.5) {$[0.1, 0.2, 0.4, 0.2, 0.1]$};
+      
+      % Context vector
+      \node[circle,draw=green,fill=green!20,minimum size=0.8cm] (c) at (8,-1.5) {$c$};
+      
+      % Weighted connections
+      \foreach \i/\w in {0/0.1, 1/0.2, 2/0.4, 3/0.2, 4/0.1}{
+        \draw[->, thick, opacity=\w*2+0.2] (h\i) -- (c);
+        \draw[->, thick] (h\i) -- (a)
+      }
+      
+      \draw[->] (a) -- (c);
+    \end{tikzpicture}
+  \end{center}
+    
+\end{frame}
+
+\begin{frame}{Self-Attention: Attending to Your Own Sequence}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8]
+      % Input tokens
+      \foreach \i/\w in {0/The, 1/cat, 2/sat, 3/on, 4/mat}{
+        \node[rectangle,draw=blue,fill=blue!10,minimum width=1cm,minimum height=0.7cm] (x\i) at (\i*1.5,0) {$\w$};
+      }
+      
+      % Self-attention for "cat" token
+      \node[rectangle,draw=red,fill=red!10,minimum width=1cm,minimum height=0.7cm] (focus) at (1*1.5,-1) {$cat$};
+      
+      % Attention weights
+      \foreach \i/\w/\op in {0/0.1/0.3, 1/0.6/0.9, 2/0.2/0.4, 3/0.05/0.2, 4/0.05/0.2}{
+        \draw[->, thick, opacity=\op] (x\i) -- (focus);
+        \node[font=\tiny] at (\i*1.5-0.3,-0.6) {$\w$};
+      }
+      
+      % Contextual representation
+      \node[rectangle,draw=green,fill=green!10,minimum width=1.2cm,minimum height=0.7cm] (c) at (1*1.5,-2) {$cat'$};
+      \draw[->] (focus) -- (c);
+      
+      \node[align=center] at (6.5,-1) {Each token attends\\to all tokens in\\the sequence};
+    \end{tikzpicture}
+  \end{center}
+  
+  \begin{itemize}
+    \item Self-attention allows tokens to attend to other tokens within the same sequence[4]
+    \item Each position can interact with every other position directly
+    \item Enables capturing long-range dependencies regardless of their distance
+    \item Each token produces three vectors:
+      \begin{itemize}
+        \item \textbf{Query} (Q): What the token is looking for
+        \item \textbf{Key} (K): What the token offers to others
+        \item \textbf{Value} (V): Information to be aggregated
+      \end{itemize}
+    \item Attention weights calculated as: $\text{Attention}(Q, K, V) = \text{softmax}(\frac{QK^T}{\sqrt{d_k}})V$
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Self-Attention: Generating Queries, Keys, Values}
+  \frametitle{From hidden Embeddings to Q, K, V} % Alternative title if preferred
+  
+  \begin{center}
+    \begin{tikzpicture}[ node distance=1.5cm]
+      % Input sequence embedding (e.g., h_i or x_i)
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=1.5cm, minimum height=1cm] (input_h) {$h_i$};
+      \node[below=0.1cm of input_h, font=\small] {(Input Embedding)};
+
+      % Learnable Weight Matrices
+      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, right=of input_h] (WQ) {$W_Q$};
+      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, below=0.5cm of WQ] (WK) {$W_K$};
+      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, below=0.5cm of WK] (WV) {$W_V$};
+      \node[above=0.1cm of WQ, font=\small] {Query Weights};
+      \node[above=0.1cm of WK, font=\small] {Key Weights};
+      \node[above=0.1cm of WV, font=\small] {Value Weights};
+      
+      % Output Q, K, V vectors
+      \node[rectangle, draw=red, fill=red!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WQ] (Q) {$q_i$};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WK] (K) {$k_i$};
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WV] (V) {$v_i$};
+       \node[below=0.1cm of Q, font=\small] {Query Vector};
+       \node[below=0.1cm of K, font=\small] {Key Vector};
+       \node[below=0.1cm of V, font=\small] {Value Vector};
+
+      % Arrows showing transformation
+      \draw[->, thick] (input_h.east) -- (WQ.west) node[midway, above, font=\tiny] {Multiply};
+      \draw[->, thick] (input_h.east) -- (WK.west) node[midway, above left, font=\tiny] {Multiply};
+      \draw[->, thick] (input_h.east) -- (WV.west) node[midway, below left, font=\tiny] {Multiply};
+      
+      \draw[->, thick] (WQ.east) -- (Q.west);
+      \draw[->, thick] (WK.east) -- (K.west);
+      \draw[->, thick] (WV.east) -- (V.west);
+
+    \end{tikzpicture}
+  \end{center}
+  
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item For each input embedding $h_i$ (or $x_i$) in the sequence:
+    \item We use three separate, \textbf{learnable linear transformations} (weight matrices $W_Q, W_K, W_V$) to project the embedding into three different vectors:
+      \begin{itemize}
+        \item \textbf{Query} ($q_i = h_i W_Q$): Represents what this position is "looking for" or querying from others.
+        \item \textbf{Key} ($k_i = h_i W_K$): Represents what information this position "offers" or its "label" for matching against queries.
+        \item \textbf{Value} ($v_i = h_i W_V$): Represents the actual content or information this position provides if attended to.
+      \end{itemize}
+    \item These weight matrices ($W_Q, W_K, W_V$) are learned during training, allowing the model to adapt how queries, keys, and values are generated.
+    \item This projection happens for \textit{every} token in the sequence, creating sets of Q, K, V vectors for the entire sequence.
+    \item Think of Q, K, V as different "roles" the same input embedding plays in the attention mechanism.
+  \end{itemize}
+    
+\end{frame}
+
+
+\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention}
+  \frametitle{Mapping the Formulas}
+
+  Let's break down the Self-Attention formula and relate it to the standard steps:
+  \vspace{2mm}
+  
+  \textbf{Self-Attention Formula:} $\text{Attention}(Q, K, V) = \underbrace{\text{softmax}(\frac{\overbrace{QK^T}^{\text{Step 1: Scores}}}{\underbrace{\sqrt{d_k}}_{\text{Scaling}}})}_{\text{Step 2: Weights } (\mathcal{A})} \underbrace{V}_{\text{Step 3: Weighted Sum}}$
+  \vspace{2mm}
+  
+  Where $Q, K, V$ are matrices containing all $q_i, k_i, v_i$ vectors as rows.
+  \vspace{2mm}
+
+  
+
+\end{frame}
+
+\begin{frame}
+
+\begin{columns}[T] % Top-aligned columns
+    \begin{column}{0.3\textwidth}
+      \textbf{Standard Attention Steps:}
+        \begin{enumerate}
+            \item Calculate Scores: \\ $\text{score}(q, h_i)$
+            \item Calculate Weights ($\alpha$):\\ $\alpha_i = \text{softmax}(\text{scores})$
+            \item Calculate Context Vector (c):\\ $c = \sum_i \alpha_i h_i$
+        \end{enumerate}
+    \end{column}
+    
+    \begin{column}{0.7\textwidth}
+       \textbf{Self-Attention Mapping:}
+       \begin{enumerate}
+            \item \textbf{Scores Matrix:} \\ $QK^T$ computes dot products between \textit{all} queries $q_j$ and \textit{all} keys $k_i$. Element $(j,i)$ is like $\text{score}(q_j, k_i)$. (Scaled by $\sqrt{d_k}$ for stability).
+            \item \textbf{Weights Matrix ($\mathcal{A}$):}\\ $\text{softmax}(\frac{QK^T}{\sqrt{d_k}})$ applies softmax row-wise. Row $j$ contains weights $\alpha_{ji}$ for query $q_j$ across all keys $k_i$. Corresponds to computing $\alpha_i$ for each query simultaneously.
+           \item \textbf{Context Matrix (C):}\\ $\mathcal{A} V$ performs a weighted sum. Row $j$ ($c_j$) is $\sum_i \alpha_{ji} v_i$. This is equivalent to computing the context vector $c$ for \textit{each} input position $j$ using its specific attention weights ($\alpha_{ji}$) and the value vectors ($v_i$).
+       \end{enumerate}
+    \end{column}
+  \end{columns}
+  
+  \vspace{3mm}
+  
+    
+\end{frame}
+
+\begin{frame}
+\begin{alertblock}{Key Insight}
+    Self-attention performs the same fundamental steps (Score $->$ Weights $->$ Weighted Sum) but does it \textbf{in parallel for all positions} in the sequence using matrix operations (Q, K, V matrices). Instead of one query $q$ and multiple $h_i$ (keys/values), every position $j$ acts as a query ($q_j$) attending to all positions $i$ (using $k_i$ and $v_i$).
+\end{alertblock}
+\end{frame}
+
+
+\begin{frame}{Multi-Head Self-Attention}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.7]
+      % Input
+      \node[rectangle,draw=blue,fill=blue!20,minimum width=5cm,minimum height=0.7cm] (input) at (0,0) {$h_i^1$};
+      
+      % Linear projections
+      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
+        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (q\i) at (-3+\i*2,-1.5) {$Q_{\i}$};
+        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (k\i) at (-3+\i*2,-2.5) {$K_{\i}$};
+        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (v\i) at (-3+\i*2,-3.5) {$V_{\i}$};
+        
+        \draw[->] (input) -- (q\i);
+        \draw[->] (input) -- (k\i);
+        \draw[->] (input) -- (v\i);
+      }
+      
+      % Attention heads
+      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
+        \node[circle,draw=\c,fill=\c!20,minimum size=1cm] (att\i) at (-3+\i*2,-5) {$A_{\i}$};
+        \draw[->] (q\i) -- (att\i);
+        \draw[->] (k\i) -- (att\i);
+        \draw[->] (v\i) -- (att\i);
+      }
+      
+      % Output heads
+      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
+        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (out\i) at (-3+\i*2,-6.5) {$O_{\i}$};
+        \draw[->] (att\i) -- (out\i);
+      }
+      
+      % Concatenation
+      \node[rectangle,draw=blue,fill=blue!10,minimum width=5cm,minimum height=0.7cm] (concat) at (0,-8) {Concatenated Output};
+      \foreach \i in {0,1,2,3}{
+        \draw[->] (out\i) -- (concat);
+      }
+      
+      % Final projection
+      \node[rectangle,draw=blue,fill=blue!20,minimum width=5cm,minimum height=0.7cm] (output) at (0,-9.5) {$h_i^2$};
+      \draw[->] (concat) -- (output);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+
+\begin{frame}
+\begin{itemize}
+    \item Multi-head attention performs attention multiple times in parallel
+    \item Each "head" learns different types of relationships between positions
+    \item Process:
+      \begin{itemize}
+        \item Project input into multiple sets of Q, K, V matrices
+        \item Perform attention independently in each head
+        \item Concatenate outputs and project to final dimension
+      \end{itemize}
+    \item Enables the model to jointly attend to information from different representation subspaces
+    \item Formula: $\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, ..., \text{head}_h)W^O$
+  \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Transformer Architecture}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8]
+      % Encoder stack
+      \draw[rounded corners, fill=blue!10] (-3,0) rectangle (1,8);
+      \node[align=center] (enc) at (-1,7.5) {Encoder Stack};
+      
+      % Encoder layers
+      \foreach \i in {0,1,2}{
+        \draw[rounded corners, fill=blue!5] (-2.5,6-\i*2) rectangle (0.5,7-\i*2);
+        \node at (-1,6.5-\i*2) {Self-Attention};
+        \draw[rounded corners, fill=blue!5] (-2.5,5-\i*2) rectangle (0.5,6-\i*2);
+        \node at (-1,5.5-\i*2) {Feed Forward};
+      }
+      
+      
+      
+      % Input/Output
+      \node[rectangle,draw=green,fill=green!20,minimum width=4cm,minimum height=0.7cm] (input) at (-1,-1) {Input Embedding + Positional Encoding};
+      
+      % Linear and Softmax
+      \node[rectangle,draw=purple,fill=purple!20,minimum width=4cm,minimum height=0.7cm] (linear) at (6,8) {Linear};
+      \node[rectangle,draw=purple,fill=purple!20,minimum width=4cm,minimum height=0.7cm] (softmax) at (6,6) {Softmax};
+      
+      % Connections
+      \draw[->] (input) -- (-1,0);
+      \draw[->] (enc) -- (linear);
+      \draw[->] (linear) -- (softmax);
+      
+    
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+
+\begin{frame}
+
+\begin{itemize}
+    \item Transformers use self-attention as their primary building block
+    \item Key innovation from "Attention is All You Need" (2017): no recurrence or convolution[3]
+    \item Architecture:
+      \begin{itemize}
+        \item \textbf{Encoder mode}: Processes input sequence bidirectionally (example: Bert)
+        \item \textbf{Decoder mode}: Generates output autoregressively (example: GPT, Gemini, etc. etc.)
+        \item Both use stacked layers of self-attention and feed-forward networks
+      \end{itemize}
+    \item \textbf{Positional encoding} adds position information to overcome lack of recurrence
+    \item Enables massively parallel training (for both modes) and captures long-range dependencies
+  \end{itemize}
+    
+\end{frame}
+
+
+\begin{frame}{Positional Encoding in Transformers}
+  
+  
+  \begin{itemize}
+    \item Transformers have no inherent notion of sequence order
+    \item Positional encoding adds information about token position
+    \item Uses sine and cosine functions of different frequencies:
+      \begin{itemize}
+        \item Each position maps to a unique pattern
+        \item Easy to extrapolate to longer sequences
+        \item Allows model to attend to relative positions
+      \end{itemize}
+    \item Fixed (non-learned) encoding works well in practice
+    \item Added directly to token embeddings before entering the encoder/decoder
+  \end{itemize}
+\end{frame}
+
+    
+
+    
+\begin{frame}
+\begin{center}
+    \begin{tikzpicture}[scale=0.75]
+      % Token embeddings
+      \foreach \i/\w in {0/The, 1/cat, 2/sat, 3/on, 4/the, 5/mat}{
+        \node[rectangle,draw=blue,fill=blue!10,minimum width=1.2cm,minimum height=0.7cm] (x\i) at (\i*1.5,0) {$\w$};
+      }
+      
+      % Embedding vectors
+      \foreach \i in {0,...,5}{
+        \node[rectangle,draw=blue,fill=blue!5,minimum width=1.2cm,minimum height=3cm] (e\i) at (\i*1.5,-2.5) {};
+        \draw[->] (x\i) -- (e\i);
+      }
+      
+      % Positional encoding vectors
+      \foreach \i in {0,...,5}{
+        \node[rectangle,draw=orange,fill=orange!10,minimum width=1.2cm,minimum height=3cm] (p\i) at (\i*1.5,-7) {};
+      }
+      
+      % Addition
+      \foreach \i in {0,...,5}{
+        \node[circle,draw=black,fill=white] (add\i) at (\i*1.5,-4.5) {$+$};
+        \draw[->] (e\i) -- (add\i);
+        \draw[->] (add\i) -- (p\i);
+      }
+      
+      % Sine wave visualization
+      \draw[domain=0:7.5,smooth,variable=\x,red] plot ({\x},{-7+0.3*sin(3*\x r)});
+      \draw[domain=0:7.5,smooth,variable=\x,blue] plot ({\x},{-7.5+0.3*sin(5*\x r)});
+      \draw[domain=0:7.5,smooth,variable=\x,green] plot ({\x},{-8+0.3*sin(9*\x r)});
+      
+      \node at (9,-7) {$PE_{(pos,2i)} = \sin(pos/10000^{2i/d_{model}})$};
+      \node at (9,-8) {$PE_{(pos,2i+1)} = \cos(pos/10000^{2i/d_{model}})$};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+
+\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches}
+  \begin{columns}[T] % Align columns at the top
+    
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Recurrent Models (RNN/LSTM)}
+        
+        \begin{itemize}
+          \item \textbf{Core Idea:} Process sequences step-by-step (iteratively), maintaining a hidden state passed from one step to the next
+          \item \textbf{Mechanism:} Recurrence. LSTMs add gates (input, forget, output) to manage memory and mitigate vanishing gradients.
+          \item \textbf{Processing:} Inherently sequential, limiting parallelization.
+
+          \item \textbf{Context:} Contextual understanding can degrade over longer sequences.
+
+        \end{itemize}
+      \end{block}
+    \end{column}
+
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Transformers}
+         
+        \begin{itemize}
+          \item \textbf{Core Idea:} Process entire sequence at once, relying on self-attention mechanisms
+          \item \textbf{Mechanism:} Self-Attention weighs the importance of all input tokens relative to each other. Uses Positional Encoding for order information
+          \item \textbf{Processing:} Highly parallelizable, leading to faster training on large datasets
+          \item \textbf{Context:} Superior contextual understanding by considering the entire sequence simultaneously
+        \end{itemize}
+      \end{block}
+    \end{column}
+    
+  \end{columns}
+
+
+\end{frame}
+
+\begin{frame}
+
+\resizebox{\textwidth}{!}{% Resize table to fit slide width
+    \begin{tabular}{|l|l|l|}
+      \hline
+      \textbf{Aspect} & \textbf{RNN / LSTM} & \textbf{Transformer} \\ \hline \hline
+      Processing Style & Sequential / Recurrent[1][5] & Parallel / Attention-based[1][5] \\ \hline
+      Parallelism & Limited[2][4] & High[2][4] \\ \hline
+      Long-Range Dependencies & Challenging (RNN) / Improved (LSTM)[1][2][3] & Excellent Handling[1][2][3] \\ \hline
+      Core Mechanism & Hidden State Passing / Gates (LSTM)[1][6] & Self-Attention & Positional Encoding[1][6] \\ \hline
+      Training Speed & Slower (sequential bottleneck)[2][4] & Faster on large data (parallel)[1][2][3] \\ \hline
+      Resource Needs & Moderate / Higher (LSTM)[1][4] & Very High (Data, Compute, Memory)[2][4][5] \\ \hline
+      Scalability & Limited[2] & Highly Scalable[2] \\ \hline
+    \end{tabular}%
+    }
+    
+\end{frame}
+
+
+\section{Regularization}
+
+\begin{frame}{Dropout Regularization}
+  \begin{center}
+    \begin{tikzpicture}
+      % Standard network
+      \node at (-2,6) {Standard Network};
+      \foreach \i in {0,...,3}{
+        \foreach \j in {0,...,4}{
+          \node[circle,draw=blue,fill=blue!20,minimum size=0.5cm] (a\i\j) at (-4+\i*1.5,\j) {};
+        }
+      }
+      
+      % Connections
+      \foreach \i in {0,...,2}{
+        \foreach \j in {0,...,4}{
+          \foreach \k in {0,...,4}{
+            \draw[-, thin, opacity=0.3] (a\i\j) -- (a\the\numexpr\i+1\relax\k);
+          }
+        }
+      }
+      
+      % Network with dropout
+      \node at (6,6) {Network with Dropout};
+      \foreach \i in {0,...,3}{
+        \foreach \j in {0,...,4}{
+          \ifnum\i=1
+            \ifnum\j=1
+              \node[circle,draw=red,fill=red!20,minimum size=0.5cm,opacity=0.3] (b\i\j) at (4+\i*1.5,\j) {};
+            \else
+              \ifnum\j=3
+                \node[circle,draw=red,fill=red!20,minimum size=0.5cm,opacity=0.3] (b\i\j) at (4+\i*1.5,\j) {};
+              \else
+                \node[circle,draw=blue,fill=blue!20,minimum size=0.5cm] (b\i\j) at (4+\i*1.5,\j) {};
+              \fi
+            \fi
+          \else
+            \ifnum\i=2
+              \ifnum\j=0
+                \node[circle,draw=red,fill=red!20,minimum size=0.5cm,opacity=0.3] (b\i\j) at (4+\i*1.5,\j) {};
+              \else
+                \ifnum\j=4
+                  \node[circle,draw=red,fill=red!20,minimum size=0.5cm,opacity=0.3] (b\i\j) at (4+\i*1.5,\j) {};
+                \else
+                  \node[circle,draw=blue,fill=blue!20,minimum size=0.5cm] (b\i\j) at (4+\i*1.5,\j) {};
+                \fi
+              \fi
+            \else
+              \node[circle,draw=blue,fill=blue!20,minimum size=0.5cm] (b\i\j) at (4+\i*1.5,\j) {};
+            \fi
+          \fi
+        }
+      }
+      
+      % Connections with dropout
+      \foreach \i in {0,...,2}{
+        \foreach \j in {0,...,4}{
+          \foreach \k in {0,...,4}{
+            \ifnum\i=1
+              \ifnum\j=1
+                % No connections from dropped node
+              \else
+                \ifnum\j=3
+                  % No connections from dropped node
+                \else
+                  \ifnum\k=0
+                    \ifnum\i=1
+                      % No connections to dropped node
+                    \else
+                      \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                    \fi
+                  \else
+                    \ifnum\k=4
+                      \ifnum\i=1
+                        % No connections to dropped node
+                      \else
+                        \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                      \fi
+                    \else
+                      \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                    \fi
+                  \fi
+                \fi
+              \fi
+            \else
+              \ifnum\k=0
+                \ifnum\i=1
+                  % No connections to dropped node
+                \else
+                  \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                \fi
+              \else
+                \ifnum\k=4
+                  \ifnum\i=1
+                    % No connections to dropped node
+                  \else
+                    \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                  \fi
+                \else
+                  \draw[-, thin, opacity=0.3] (b\i\j) -- (b\the\numexpr\i+1\relax\k);
+                \fi
+              \fi
+            \fi
+          }
+        }
+      }
+    \end{tikzpicture}
+  \end{center}
+  
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item \textbf{Dropout}: Randomly "drops out" units during training with probability $p$
+    \item Prevents co-adaptation of features
+    \item Effectively creates an ensemble of different "thinned" networks during training
+    \item At test time, all neurons are used with weights scaled by $1-p$
+    \item Common values: $p=0.1$ to $0.5$ depending on the layer
+    \item Used in nearly all modern deep learning architectures
+    \item In transformers: Applied after self-attention and feed-forward layers
+  \end{itemize}
+    
+\end{frame}
+
+\begin{frame}{Batch Normalization}
+  
+  \begin{itemize}
+    \item \textbf{Batch Normalization}: Normalizes layer inputs within each mini-batch
+    \item Advantages:
+      \begin{itemize}
+        \item Reduces internal covariate shift
+        \item Enables higher learning rates
+        \item Reduces dependence on careful initialization
+        \item Acts as regularization (slight noise from batch statistics)
+      \end{itemize}
+    \item During training: Uses batch statistics ($\mu_\mathcal{B}$, $\sigma_\mathcal{B}^2$)
+    \item During inference: Uses running averages of statistics collected during training
+    \item Learnable parameters $\gamma$ (scale) and $\beta$ (shift) allow the network to control the normalization
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+\begin{center}
+    \begin{tikzpicture}
+      % Input batch visualization
+      \foreach \i in {0,...,5}{
+        \node[rectangle,draw=blue,fill=blue!10,minimum width=0.8cm,minimum height=3cm] (x\i) at (\i,0) {};
+      }
+      \node at (2.5,-2) {Input Batch $\mathcal{B}$};
+      
+      % Normalization
+      \draw[->, thick] (3,-1) -- (3,-3);
+      \node[align=center] at (5,-2) {Normalize:\\$\hat{x}_i = \frac{x_i - \mu_\mathcal{B}}{\sqrt{\sigma_\mathcal{B}^2 + \epsilon}}$};
+      
+      % Normalized batch
+      \foreach \i in {0,...,5}{
+        \node[rectangle,draw=green,fill=green!10,minimum width=0.8cm,minimum height=1.5cm] (n\i) at (\i,-4.5) {};
+      }
+      \node at (2.5,-6) {Normalized Batch};
+      
+      % Scale and shift
+      \draw[->, thick] (3,-5.5) -- (3,-7);
+      \node[align=center] at (5,-6.5) {Scale and Shift:\\$y_i = \gamma \hat{x}_i + \beta$};
+      
+      % Output batch
+      \foreach \i in {0,...,5}{
+        \node[rectangle,draw=orange,fill=orange!10,minimum width=0.8cm,minimum height=2.5cm] (y\i) at (\i,-9) {};
+      }
+      \node at (2.5,-11) {Output Batch};
+      
+      % Distribution visualizations
+      \draw[domain=-2:2,smooth,variable=\x,blue] plot ({8+\x},{-1+0.8*exp(-(\x)^2/0.5)});
+      \draw[domain=-2:2,smooth,variable=\x,green] plot ({8+\x},{-4.5+1.5*exp(-(\x)^2/0.2)});
+      \draw[domain=-2:2,smooth,variable=\x,orange] plot ({8+\x},{-9+0.8*exp(-(\x-0.5)^2/0.7)});
+      
+      \node at (8,-2) {Input Distribution};
+      \node at (8,-6) {Normal($0,1$)};
+      \node at (8,-11) {Learned Distribution};
+    \end{tikzpicture}
+  \end{center}
+
+    
+\end{frame}
+
+
+
+\begin{frame}{ReLU and Its Variants}
+
+  \begin{itemize}
+    \item \textbf{ReLU} ($f(x) = \max(0,x)$): Most common activation function
+      \begin{itemize}
+        \item Promotes sparsity: Neurons with negative input are completely turned off
+        \item Mitigates vanishing gradient problem
+        \item Computationally efficient
+        \item Issue: "Dying ReLU problem" - neurons can permanently die
+      \end{itemize}
+    \item \textbf{Variants} address ReLU limitations:
+      \begin{itemize}
+        \item \textbf{Leaky ReLU}: Allows small negative values ($f(x) = \max(αx, x)$ where $α$ is small)
+        \item \textbf{ELU}: Exponential Linear Unit, smooth negative part
+        \item \textbf{GELU}: Used in transformers, combines ReLU and sigmoid
+        \item \textbf{SiLU/Swish}: $f(x) = x \cdot \sigma(x)$, self-gated activation
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Skip Connections}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8]
+      % Standard network
+      \node at (-3,1) {Standard Network};
+      \foreach \i in {0,...,3}{
+        \node[rectangle,draw=blue,fill=blue!20,minimum width=2cm,minimum height=0.8cm] (a\i) at (-3,-\i*1.5) {Layer \i};
+      }
+      
+      % Connections
+      \foreach \i in {0,...,2}{
+        \draw[->, thick] (a\i) -- (a\the\numexpr\i+1\relax);
+      }
+      
+      % Network with skip connections
+      \node at (3,1) {ResNet with Skip Connections};
+      \foreach \i in {0,...,3}{
+        \node[rectangle,draw=green,fill=green!20,minimum width=2cm,minimum height=0.8cm] (b\i) at (3,-\i*1.5) {Layer \i};
+      }
+      
+      % Regular connections
+      \foreach \i in {0,...,2}{
+        \draw[->, thick] (b\i) -- (b\the\numexpr\i+1\relax);
+      }
+      
+      % Skip connections
+      \draw[->, thick, red, bend right] (b0) to (b2);
+      \draw[->, thick, red, bend right] (b1) to (b3);
+      
+      % Addition nodes
+      \node[circle,draw=orange,fill=orange!20] (add1) at (3.5,-3) {$+$};
+      \node[circle,draw=orange,fill=orange!20] (add2) at (3.5,-4.5) {$+$};
+      
+      % Gradient flow visualization
+      \draw[->, thick, dashed, blue] (b3) -- (7,-4.5) node[right] {Gradient Flow};
+      \draw[->, thick, dashed, blue] (7,-4.5) -- (7,-3) -- (add2);
+      \draw[->, thick, dashed, blue] (add2) -- (b2);
+      \draw[->, thick, dashed, blue] (b2) -- (7,-1.5) -- (7,0) -- (add1);
+      \draw[->, thick, dashed, blue] (add1) -- (b0);
+    \end{tikzpicture}
+  \end{center}
+  
+  
+\end{frame}
+
+\begin{frame}
+
+\begin{itemize}
+    \item \textbf{Skip connections} (or residual connections): Allow information to bypass layers
+    \item Formula: $y = F(x) + x$ instead of just $y = F(x)$
+    \item Benefits:
+      \begin{itemize}
+        \item Mitigates vanishing gradient problem by providing direct gradient pathways
+        \item Enables training of much deeper networks (100+ layers)
+        \item Helps with optimization by simplifying the learning task
+        \item Model can learn identity function easily when needed
+      \end{itemize}
+    \item Used extensively in ResNets, Transformers, and other modern architectures
+    \item In transformers: Added after each self-attention and feed-forward block
+  \end{itemize}
+    
+\end{frame}
+
+\begin{frame}{Summary}
+  \begin{itemize}
+    \item \textbf{Evolution of sequential models}:
+      \begin{itemize}
+        \item RNNs: Foundational but limited by vanishing gradients
+        \item LSTMs: Addressed RNN limitations with gating mechanisms
+        \item Attention: Enabled direct connections between arbitrary positions
+        \item Transformers: Revolutionized NLP with self-attention
+      \end{itemize}
+    \item \textbf{Regularization techniques} enable training large models by:
+      \begin{itemize}
+        \item Preventing overfitting (Dropout)
+        \item Stabilizing training (BatchNorm, LayerNorm)
+        \item Facilitating gradient flow (Skip connections, ReLU variants)
+      \end{itemize}
+    
+  \end{itemize}
+\end{frame}
+
+
+
+
+
+\begin{frame}
+    
+\end{frame}
+
+
+
+
+
+\end{document}
