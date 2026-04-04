@@ -607,250 +607,264 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Self-Attention: Attending to Your Own Sequence} % Slide 18
+\begin{frame}{Why Self-Attention?} % Slide 18
+  \begin{itemize}
+    \item \textbf{Limitations of RNNs/LSTMs}:
+      \begin{itemize}
+        \item Sequential processing -> Cannot be parallelized easily.
+        \item Hard to capture dependencies between distant words (vanishing gradients).
+      \end{itemize}
+    \vspace{3mm}
+    \item \textbf{The Self-Attention Solution}:
+      \begin{itemize}
+        \item Processes the entire sequence at once (highly parallelizable).
+        \item Connects every word to every other word directly (path length $O(1)$).
+      \end{itemize}
+  \end{itemize}
+  
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
-      % Input tokens
-      \foreach \i/\w in {0/The, 1/cat, 2/sat, 3/on, 4/mat}{
-        \node[rectangle,draw=blue,fill=blue!10,minimum width=1cm,minimum height=0.7cm] (x\i) at (\i*1.5,0) {$\w$};
+      % Show tokens and all-to-all connections
+      \foreach \i/\w in {0/The, 1/cat, 2/sat, 3/on, 4/the, 5/mat}{
+        \node[circle,draw=blue,fill=blue!10,minimum size=0.8cm] (n\i) at (\i*1.5,0) {\small \w};
       }
-      
-      % Self-attention for "cat" token
-      \node[rectangle,draw=red,fill=red!10,minimum width=1cm,minimum height=0.7cm] (focus) at (1*1.5,-1) {$cat$};
-      
-      % Attention weights
-      \foreach \i/\w/\op in {0/0.1/0.3, 1/0.6/0.9, 2/0.2/0.4, 3/0.05/0.2, 4/0.05/0.2}{
-        \draw[->, thick, opacity=\op] (x\i) -- (focus);
-        \node[font=\tiny] at (\i*1.5-0.3,-0.6) {$\w$};
+      \foreach \i in {0,...,5}{
+        \foreach \j in {0,...,5}{
+          \ifnum\i=\j\else
+            \draw[->, gray!30, thin] (n\i) to[bend left=20] (n\j);
+          \fi
+        }
       }
-      
-      % Contextual representation
-      \node[rectangle,draw=green,fill=green!10,minimum width=1.2cm,minimum height=0.7cm] (c) at (1*1.5,-2) {$cat'$};
-      \draw[->] (focus) -- (c);
-      
-      \node[align=center] at (6.5,-1) {Each token attends\\to all tokens in\\the sequence};
+      \node[align=center, below=0.5cm of n2] {\footnotesize All-to-all connections allow direct interaction};
     \end{tikzpicture}
   \end{center}
-  
-  \begin{itemize}
-    \item Self-attention allows tokens to attend to other tokens within the same sequence[4]
-    \item Each position can interact with every other position directly
-    \item Enables capturing long-range dependencies regardless of their distance
-    \item Each token produces three vectors:
-      \begin{itemize}
-        \item \textbf{Query} (Q): What the token is looking for
-        \item \textbf{Key} (K): What the token offers to others
-        \item \textbf{Value} (V): Information to be aggregated
-      \end{itemize}
-    \item Attention weights calculated as: $\text{Attention}(Q, K, V) = \text{softmax}(\frac{QK^T}{\sqrt{d_k}})V$
-  \end{itemize}
 \end{frame}
 
-\begin{frame}{Self-Attention: Generating Queries, Keys, Values} % Slide 19
-  \frametitle{From hidden Embeddings to Q, K, V} % Alternative title if preferred
+\begin{frame}{Understanding Q, K, V: The Database Analogy} % Slide 19
+  Self-attention uses three vectors per token, inspired by information retrieval:
+  \vspace{3mm}
   
-  \begin{center}
-    \begin{tikzpicture}[ node distance=1.5cm]
-      % Input sequence embedding (e.g., h_i or x_i)
-      \node[rectangle, draw=blue, fill=blue!10, minimum width=1.5cm, minimum height=1cm] (input_h) {$h_i$};
-      \node[below=0.1cm of input_h, font=\small] {(Input Embedding)};
-
-      % Learnable Weight Matrices
-      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, right=of input_h] (WQ) {$W_Q$};
-      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, below=0.5cm of WQ] (WK) {$W_K$};
-      \node[rectangle, draw=black, fill=gray!20, minimum width=1cm, minimum height=1.5cm, below=0.5cm of WK] (WV) {$W_V$};
-      \node[above=0.1cm of WQ, font=\small] {Query Weights};
-      \node[above=0.1cm of WK, font=\small] {Key Weights};
-      \node[above=0.1cm of WV, font=\small] {Value Weights};
-      
-      % Output Q, K, V vectors
-      \node[rectangle, draw=red, fill=red!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WQ] (Q) {$q_i$};
-      \node[rectangle, draw=orange, fill=orange!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WK] (K) {$k_i$};
-      \node[rectangle, draw=purple, fill=purple!10, minimum width=1.5cm, minimum height=1cm, right=1cm of WV] (V) {$v_i$};
-       \node[below=0.1cm of Q, font=\small] {Query Vector};
-       \node[below=0.1cm of K, font=\small] {Key Vector};
-       \node[below=0.1cm of V, font=\small] {Value Vector};
-
-      % Arrows showing transformation
-      \draw[->, thick] (input_h.east) -- (WQ.west) node[midway, above, font=\tiny] {Multiply};
-      \draw[->, thick] (input_h.east) -- (WK.west) node[midway, above left, font=\tiny] {Multiply};
-      \draw[->, thick] (input_h.east) -- (WV.west) node[midway, below left, font=\tiny] {Multiply};
-      
-      \draw[->, thick] (WQ.east) -- (Q.west);
-      \draw[->, thick] (WK.east) -- (K.west);
-      \draw[->, thick] (WV.east) -- (V.west);
-
-    \end{tikzpicture}
-  \end{center}
-  
-  
-\end{frame}
-
-\begin{frame} % Slide 20
-
-\begin{itemize}
-    \item For each input embedding $h_i$ (or $x_i$) in the sequence:
-    \item We use three separate, \textbf{learnable linear transformations} (weight matrices $W_Q, W_K, W_V$) to project the embedding into three different vectors:
-      \begin{itemize}
-        \item \textbf{Query} ($q_i = h_i W_Q$): Represents what this position is "looking for" or querying from others.
-        \item \textbf{Key} ($k_i = h_i W_K$): Represents what information this position "offers" or its "label" for matching against queries.
-        \item \textbf{Value} ($v_i = h_i W_V$): Represents the actual content or information this position provides if attended to.
-      \end{itemize}
-    \item These weight matrices ($W_Q, W_K, W_V$) are learned during training, allowing the model to adapt how queries, keys, and values are generated.
-    \item This projection happens for \textit{every} token in the sequence, creating sets of Q, K, V vectors for the entire sequence.
-    \item Think of Q, K, V as different "roles" the same input embedding plays in the attention mechanism.
-  \end{itemize}
-    
-\end{frame}
-
-
-\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention} % Slide 21
-  \frametitle{Mapping the Formulas}
-
-  Let's break down the Self-Attention formula and relate it to the standard steps:
-  \vspace{2mm}
-  
-  \textbf{Self-Attention Formula:} $\text{Attention}(Q, K, V) = \underbrace{\text{softmax}(\frac{\overbrace{QK^T}^{\text{Step 1: Scores}}}{\underbrace{\sqrt{d_k}}_{\text{Scaling}}})}_{\text{Step 2: Weights } (\mathcal{A})} \underbrace{V}_{\text{Step 3: Weighted Sum}}$
-  \vspace{2mm}
-  
-  Where $Q, K, V$ are matrices containing all $q_i, k_i, v_i$ vectors as rows.
-  \vspace{2mm}
-
-  
-
-\end{frame}
-
-\begin{frame} % Slide 22
-
-\begin{columns}[T] % Top-aligned columns
-    \begin{column}{0.3\textwidth}
-      \textbf{Standard Attention Steps:}
-        \begin{enumerate}
-            \item Calculate Scores: \\ $\text{score}(q, h_i)$
-            \item Calculate Weights ($\alpha$):\\ $\alpha_i = \text{softmax}(\text{scores})$
-            \item Calculate Context Vector (c):\\ $c = \sum_i \alpha_i h_i$
-        \end{enumerate}
+  \begin{columns}[T]
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Query ($Q$)}
+        \centering
+        \textbf{"The Search Term"}
+        \vspace{2mm}
+        \begin{small}
+        What the current token is looking for.
+        \end{small}
+      \end{block}
     \end{column}
-    
-    \begin{column}{0.7\textwidth}
-       \textbf{Self-Attention Mapping:}
-       \begin{enumerate}
-            \item \textbf{Scores Matrix:} \\ $QK^T$ computes dot products between \textit{all} queries $q_j$ and \textit{all} keys $k_i$. Element $(j,i)$ is like $\text{score}(q_j, k_i)$. (Scaled by $\sqrt{d_k}$ for stability).
-            \item \textbf{Weights Matrix ($\mathcal{A}$):}\\ $\text{softmax}(\frac{QK^T}{\sqrt{d_k}})$ applies softmax row-wise. Row $j$ contains weights $\alpha_{ji}$ for query $q_j$ across all keys $k_i$. Corresponds to computing $\alpha_i$ for each query simultaneously.
-           \item \textbf{Context Matrix (C):}\\ $\mathcal{A} V$ performs a weighted sum. Row $j$ ($c_j$) is $\sum_i \alpha_{ji} v_i$. This is equivalent to computing the context vector $c$ for \textit{each} input position $j$ using its specific attention weights ($\alpha_{ji}$) and the value vectors ($v_i$).
-       \end{enumerate}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Key ($K$)}
+        \centering
+        \textbf{"The Database Index"}
+        \vspace{2mm}
+        \begin{small}
+        What information this token offers to others.
+        \end{small}
+      \end{block}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{block}{Value ($V$)}
+        \centering
+        \textbf{"The Content"}
+        \vspace{2mm}
+        \begin{small}
+        The actual information to be aggregated.
+        \end{small}
+      \end{block}
     \end{column}
   \end{columns}
   
-  \vspace{3mm}
-  
-    
-\end{frame}
-
-\begin{frame} % Slide 23
-\begin{alertblock}{Key Insight}
-    Self-attention performs the same fundamental steps (Score $->$ Weights $->$ Weighted Sum) but does it \textbf{in parallel for all positions} in the sequence using matrix operations (Q, K, V matrices). Instead of one query $q$ and multiple $h_i$ (keys/values), every position $j$ acts as a query ($q_j$) attending to all positions $i$ (using $k_i$ and $v_i$).
-\end{alertblock}
-\end{frame}
-
-
-\begin{frame}{Multi-Head Self-Attention} % Slide 24
+  \vspace{5mm}
   \begin{center}
-    \begin{tikzpicture}[scale=0.7]
-      % Input
-      \node[rectangle,draw=blue,fill=blue!20,minimum width=5cm,minimum height=0.7cm] (input) at (0,0) {$h_i^1$};
+    \textbf{Process}: Match \textbf{Query} against all \textbf{Keys} $\rightarrow$ Compute weights $\rightarrow$ Return weighted sum of \textbf{Values}.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Self-Attention: Operations for a Single Token} % Slide 20
+  \vspace{1mm}
+  
+  \begin{center}
+    \begin{tikzpicture}[scale=0.6, every node/.style={scale=0.6}]
+      % Inputs x
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=blue, fill=blue!10] (x\j) at (\j*2, 0) {$x_{\j}$};
+      }
+      \node at (7,0) {...};
       
-      % Linear projections
-      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
-        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (q\i) at (-3+\i*2,-1.5) {$Q_{\i}$};
-        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (k\i) at (-3+\i*2,-2.5) {$K_{\i}$};
-        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (v\i) at (-3+\i*2,-3.5) {$V_{\i}$};
-        
-        \draw[->] (input) -- (q\i);
-        \draw[->] (input) -- (k\i);
-        \draw[->] (input) -- (v\i);
+      % Embeddings h (Hidden Layer 1)
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=purple, fill=purple!10] (h\j) at (\j*2, 1.5) {$h_{\j}$};
+        \draw[->] (x\j) -- (h\j);
+      }
+      \node at (7,1.5) {...};
+      \node[left=0.2cm of h0, font=\small] {Hidden Layer 1};
+      
+      % Keys and Values
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=orange, fill=orange!10] (k\j) at (\j*2 - 0.5, 3) {$k_{\j}$};
+        \node[circle, draw=green, fill=green!10] (v\j) at (\j*2 + 0.5, 3) {$v_{\j}$};
+        \draw[->] (h\j) -- (k\j);
+        \draw[->] (h\j) -- (v\j);
+      }
+      \node at (7,3) {...};
+      
+      % Query for token 0
+      \node[circle, draw=red, fill=red!10] (q0) at (0, 4.5) {$q_0$};
+      \draw[->] (h0) -- (q0);
+      \node at (7,4.5) {...};
+      
+      % Attention matching
+      \draw[->, dashed, red] (q0) -- (k0);
+      \draw[->, dashed, red] (q0) -- (k1);
+      \draw[->, dashed, red] (q0) -- (k2);
+      \draw[->, dashed, red] (q0) -- (k3);
+      
+      % Value links
+      \draw[->, dashed, blue] (q0) -- (v0);
+      \draw[->, dashed, blue] (q0) -- (v1);
+      \draw[->, dashed, blue] (q0) -- (v2);
+      
+      % Summation
+      \node[circle, draw=black, fill=white] (sum) at (3, 5.5) {$\sum$};
+      
+      % Arrows from V to Sum
+      \foreach \j in {0,1,2,3}{
+        \draw[->] (v\j) -- (sum);
       }
       
-      % Attention heads
-      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
-        \node[circle,draw=\c,fill=\c!20,minimum size=1cm] (att\i) at (-3+\i*2,-5) {$A_{\i}$};
-        \draw[->] (q\i) -- (att\i);
-        \draw[->] (k\i) -- (att\i);
-        \draw[->] (v\i) -- (att\i);
+      % Output to Hidden Layer 2
+      \node[circle, draw=purple, fill=purple!10] (h0_2) at (0, 6.7) {$h_0^{(2)}$};
+      \draw[->, thick] (sum) -- (h0_2);
+      \node[right=0.2cm of h0_2, font=\small] {Hidden Layer 2};
+      
+    \end{tikzpicture}
+  \end{center}
+  
+
+  \begin{center}
+    \textbf{Result}: A new, contextual representation for token $i$.
+  \end{center}
+\end{frame}
+
+\begin{frame}{Multi-head Self-Attention: Operations for a Single Token} % Slide 21
+  \vspace{1mm}
+  
+  \begin{center}
+    \begin{tikzpicture}[scale=0.4, every node/.style={scale=0.4}]
+      % Inputs x
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=blue, fill=blue!10] (x\j) at (\j*3, 0) {$x_{\j}$};
+      }
+      \node at (10.5,0) {...};
+      
+      % Embeddings h (Hidden Layer 1)
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=purple, fill=purple!10] (h\j) at (\j*3, 1.5) {$h_{\j}$};
+        \draw[->] (x\j) -- (h\j);
+      }
+      \node at (10.5,1.5) {...};
+      \node[left=0.2cm of h0, font=\small] {Hidden Layer 1};
+      
+      % Keys and Values
+      \foreach \j in {0,1,2,3}{
+        \node[circle, draw=orange, fill=orange!10] (k\j) at (\j*3 - 0.8, 3.0) {$k_{\j}$};
+        \node[circle, draw=green, fill=green!10] (v\j) at (\j*3 + 0.8, 3.0) {$v_{\j}$};
+        \draw[->] (h\j) -- (k\j);
+        \draw[->] (h\j) -- (v\j);
+      }
+      \node at (10.5,3.0) {...};
+      
+      % Bounding box for one head
+      \draw[thick] (-1.5, 2.3) rectangle (10.2, 8.0);
+      \node[below left] at (10.2, 8.0) {Repeat for $N$ heads};
+      
+      % Query for token 0
+      \node[circle, draw=red, fill=red!10] (q0) at (0, 5.0) {$q_0$};
+      \draw[->] (h0) -- (q0);
+      \node at (10.5,5.0) {...};
+      
+      % Attention matching
+      \draw[->, dashed, red] (q0) -- (k0);
+      \draw[->, dashed, red] (q0) -- (k1);
+      \draw[->, dashed, red] (q0) -- (k2);
+      \draw[->, dashed, red] (q0) -- (k3);
+      
+      % Value links
+      \draw[->, dashed, blue] (q0) -- (v0);
+      \draw[->, dashed, blue] (q0) -- (v1);
+      \draw[->, dashed, blue] (q0) -- (v2);
+      
+      % Summation
+      \node[circle, draw=black, fill=white] (sum) at (4.5, 6.5) {$\sum$};
+      
+      % Arrows from V to Sum
+      \foreach \j in {0,1,2,3}{
+        \draw[->] (v\j) -- (sum);
       }
       
-      % Output heads
-      \foreach \i/\c in {0/red, 1/green, 2/orange, 3/purple}{
-        \node[rectangle,draw=\c,fill=\c!20,minimum width=1cm,minimum height=0.6cm] (out\i) at (-3+\i*2,-6.5) {$O_{\i}$};
-        \draw[->] (att\i) -- (out\i);
-      }
+      % Head 1 output
+      \node[circle, draw=purple, fill=purple!10] (h0_2) at (0, 7.5) {$\text{head}_1$};
+      \draw[->, thick] (sum) -- (h0_2);
       
       % Concatenation
-      \node[rectangle,draw=blue,fill=blue!10,minimum width=5cm,minimum height=0.7cm] (concat) at (0,-8) {Concatenated Output};
-      \foreach \i in {0,1,2,3}{
-        \draw[->] (out\i) -- (concat);
-      }
+      \node[rectangle, draw=black, fill=white, minimum width=4cm] (concat) at (4.5, 9.0) {$[\text{head}_1 | \text{head}_2 | \dots | \text{head}_N]$};
+      \draw[->] (h0_2) -- (concat);
       
-      % Final projection
-      \node[rectangle,draw=blue,fill=blue!20,minimum width=5cm,minimum height=0.7cm] (output) at (0,-9.5) {$h_i^2$};
-      \draw[->] (concat) -- (output);
+      % New Output
+      \node[circle, draw=purple, fill=purple!10] (new_h0) at (0, 10.5) {$h_0^{(2)}$};
+      \draw[->] (concat) -- (new_h0);
+      \node[right=0.2cm of new_h0, font=\small] {Hidden Layer 2};
+      
     \end{tikzpicture}
   \end{center}
-\end{frame}
+  
 
-
-\begin{frame} % Slide 25
-\begin{itemize}
-    \item Multi-head attention performs attention multiple times in parallel
-    \item Each "head" learns different types of relationships between positions
-    \item Process:
-      \begin{itemize}
-        \item Project input into multiple sets of Q, K, V matrices
-        \item Perform attention independently in each head
-        \item Concatenate outputs and project to final dimension
-      \end{itemize}
-    \item Enables the model to jointly attend to information from different representation subspaces
-    \item Formula: $\text{MultiHead}(Q, K, V) = \text{Concat}(\text{head}_1, ..., \text{head}_h)W^O$
-  \end{itemize}
-\end{frame}
-
-
-\begin{frame}{Transformer Architecture} % Slide 26
   \begin{center}
-    \begin{tikzpicture}[scale=0.8]
-      % Encoder stack
-      \draw[rounded corners, fill=blue!10] (-3,0) rectangle (1,8);
-      \node[align=center] (enc) at (-1,7.5) {Encoder Stack};
+    \textbf{Result}: A new, contextual representation for token $i$ using multiple attention heads.
+  \end{center}
+\end{frame}
+
+
+
+
+\begin{frame}{The Transformer Encoder Layer} % Slide 22
+  \begin{center}
+    \begin{tikzpicture}[scale=0.7]
+      % Nodes
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=3.5cm, minimum height=0.8cm] (mha) at (0,1.5) {Multi-Head Attention};
+      \node[circle, draw=black, fill=white] (add1) at (0,3) {$+$};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=3.5cm, minimum height=0.6cm] (norm1) at (0,4) {Layer Norm};
       
-      % Encoder layers
-      \foreach \i in {0,1,2}{
-        \draw[rounded corners, fill=blue!5] (-2.5,6-\i*2) rectangle (0.5,7-\i*2);
-        \node at (-1,6.5-\i*2) {Self-Attention};
-        \draw[rounded corners, fill=blue!5] (-2.5,5-\i*2) rectangle (0.5,6-\i*2);
-        \node at (-1,5.5-\i*2) {Feed Forward};
-      }
+      \node[rectangle, draw=green, fill=green!10, minimum width=3.5cm, minimum height=0.8cm] (ffn) at (0,6) {Feed Forward};
+      \node[circle, draw=black, fill=white] (add2) at (0,7.5) {$+$};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=3.5cm, minimum height=0.6cm] (norm2) at (0,8.5) {Layer Norm};
       
+      % Inputs
+      \draw[->, thick] (0,0) -- (mha);
       
+      % Internal flow
+      \draw[->, thick] (mha) -- (add1);
+      \draw[->, thick] (add1) -- (norm1);
+      \draw[->, thick] (norm1) -- (ffn);
+      \draw[->, thick] (ffn) -- (add2);
+      \draw[->, thick] (add2) -- (norm2);
       
-      % Input/Output
-      \node[rectangle,draw=green,fill=green!20,minimum width=4cm,minimum height=0.7cm] (input) at (-1,-1) {Input Embedding + Positional Encoding};
+      % Residuals
+      \draw[->, thick] (0,0.5) -- (-2.5,0.5) -- (-2.5,3) -- (add1);
+      \draw[->, thick] (0,4.7) -- (-2.5,4.7) -- (-2.5,7.5) -- (add2);
       
-      % Linear and Softmax
-      \node[rectangle,draw=purple,fill=purple!20,minimum width=4cm,minimum height=0.7cm] (linear) at (6,8) {Linear};
-      \node[rectangle,draw=purple,fill=purple!20,minimum width=4cm,minimum height=0.7cm] (softmax) at (6,6) {Softmax};
-      
-      % Connections
-      \draw[->] (input) -- (-1,0);
-      \draw[->] (enc) -- (linear);
-      \draw[->] (linear) -- (softmax);
-      
-    
+      % Labels
+      \node at (0,-0.3) {Input};
+      \node at (0,9.2) {Output};
     \end{tikzpicture}
   \end{center}
 \end{frame}
 
 
-\begin{frame} % Slide 27
+\begin{frame} % Slide 23
 
 \begin{itemize}
     \item Transformers use self-attention as their primary building block
@@ -868,7 +882,7 @@
 \end{frame}
 
 
-\begin{frame}{Positional Encoding in Transformers} % Slide 28
+\begin{frame}{Positional Encoding in Transformers} % Slide 24
   
   
   \begin{itemize}
@@ -888,7 +902,7 @@
     
 
     
-\begin{frame} % Slide 29
+\begin{frame} % Slide 25
 \begin{center}
     \begin{tikzpicture}[scale=0.75]
       % Token embeddings
@@ -926,7 +940,7 @@
 \end{frame}
 
 
-\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 30
+\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 26
   \begin{columns}[T] % Align columns at the top
     
     \begin{column}{0.5\textwidth}
@@ -960,7 +974,7 @@
 
 \end{frame}
 
-\begin{frame} % Slide 31
+\begin{frame} % Slide 27
 
 \resizebox{\textwidth}{!}{% Resize table to fit slide width
     \begin{tabular}{|l|l|l|}
@@ -981,7 +995,7 @@
 
 \section{Regularization}
 
-\begin{frame}{Dropout Regularization} % Slide 32
+\begin{frame}{Dropout Regularization} % Slide 28
   \begin{center}
     \begin{tikzpicture}
       % Standard network
@@ -1091,7 +1105,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 33
+\begin{frame} % Slide 29
 
 \begin{itemize}
     \item \textbf{Dropout}: Randomly "drops out" units during training with probability $p$
@@ -1105,7 +1119,7 @@
     
 \end{frame}
 
-\begin{frame}{Batch Normalization} % Slide 34
+\begin{frame}{Batch Normalization} % Slide 30
   
   \begin{itemize}
     \item \textbf{Batch Normalization}: Normalizes layer inputs within each mini-batch
@@ -1122,7 +1136,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame} % Slide 35
+\begin{frame} % Slide 31
 \begin{center}
     \begin{tikzpicture}
       % Input batch visualization
@@ -1167,7 +1181,7 @@
 
 
 
-\begin{frame}{ReLU and Its Variants} % Slide 36
+\begin{frame}{ReLU and Its Variants} % Slide 32
 
   \begin{itemize}
     \item \textbf{ReLU} ($f(x) = \max(0,x)$): Most common activation function
@@ -1187,7 +1201,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Skip Connections} % Slide 37
+\begin{frame}{Skip Connections} % Slide 33
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Standard network
@@ -1232,7 +1246,7 @@
   
 \end{frame}
 
-\begin{frame} % Slide 38
+\begin{frame} % Slide 34
 
 \begin{itemize}
     \item \textbf{Skip connections} (or residual connections): Allow information to bypass layers
@@ -1250,7 +1264,7 @@
     
 \end{frame}
 
-\begin{frame}{Summary} % Slide 39
+\begin{frame}{Summary} % Slide 35
   \begin{itemize}
     \item \textbf{Evolution of sequential models}:
       \begin{itemize}
@@ -1273,7 +1287,7 @@
 
 
 
-\begin{frame} % Slide 40
+\begin{frame} % Slide 36
     
 \end{frame}
 
