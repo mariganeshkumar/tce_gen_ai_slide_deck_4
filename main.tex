@@ -862,6 +862,87 @@
 \end{frame}
 
 
+\begin{frame}{Positional Encoding: The Concept} % Slide 23
+  
+  \begin{itemize}
+    \item \textbf{Goal}: Inject sequence order information into the input embeddings.
+    \item \textbf{Approach}: Add a position-dependent vector (Positional Encoding) to the token embedding.
+    \item \textbf{Formula} (from Vaswani et al.):
+      \begin{align}
+        PE_{(pos, 2i)} &= \sin(pos / 10000^{2i/d_{model}}) \\
+        PE_{(pos, 2i+1)} &= \cos(pos / 10000^{2i/d_{model}})
+      \end{align}
+    \item \textbf{Properties}:
+      \begin{itemize}
+        \item Unique for each position.
+        \item Smoothly varies, allowing the model to attend to relative positions.
+        \item Extrapolates to sequence lengths longer than seen during training.
+      \end{itemize}
+  \end{itemize}
+  
+\end{frame}
+
+\begin{frame}{Visualizing Positional Encoding} % Slide 24
+  
+  \begin{center}
+    \begin{tikzpicture}[scale=0.8, every node/.style={scale=0.8}]
+      % Tokens
+      \node (t0) at (0,0) {\textbf{The}};
+      \node (t1) at (3,0) {\textbf{cat}};
+      \node (t2) at (6,0) {\textbf{sat}};
+      
+      % Token Embeddings
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=2.2cm, minimum height=0.6cm] (e0) at (0,1.5) {Word Emb ($E_0$)};
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=2.2cm, minimum height=0.6cm] (e1) at (3,1.5) {Word Emb ($E_1$)};
+      \node[rectangle, draw=blue, fill=blue!10, minimum width=2.2cm, minimum height=0.6cm] (e2) at (6,1.5) {Word Emb ($E_2$)};
+      
+      % Positional Encodings
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=2.2cm, minimum height=0.6cm] (p0) at (0,3) {Pos Enc ($P_0$)};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=2.2cm, minimum height=0.6cm] (p1) at (3,3) {Pos Enc ($P_1$)};
+      \node[rectangle, draw=orange, fill=orange!10, minimum width=2.2cm, minimum height=0.6cm] (p2) at (6,3) {Pos Enc ($P_2$)};
+      
+      % Add symbols
+      \node[circle, draw=black, fill=white] (add0) at (0,2.25) {$+$};
+      \node[circle, draw=black, fill=white] (add1) at (3,2.25) {$+$};
+      \node[circle, draw=black, fill=white] (add2) at (6,2.25) {$+$};
+      
+      % Resulting Embeddings
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=2.2cm, minimum height=0.6cm] (x0) at (0,4) {Input Vector ($X_0$)};
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=2.2cm, minimum height=0.6cm] (x1) at (3,4) {Input Vector ($X_1$)};
+      \node[rectangle, draw=purple, fill=purple!10, minimum width=2.2cm, minimum height=0.6cm] (x2) at (6,4) {Input Vector ($X_2$)};
+      
+      % Arrows
+      \draw[->, thick] (t0) -- (e0);
+      \draw[->, thick] (t1) -- (e1);
+      \draw[->, thick] (t2) -- (e2);
+      
+      \draw[->, thick] (e0) -- (add0);
+      \draw[->, thick] (p0) -- (add0);
+      \draw[->, thick] (add0) -- (x0);
+      
+      \draw[->, thick] (e1) -- (add1);
+      \draw[->, thick] (p1) -- (add1);
+      \draw[->, thick] (add1) -- (x1);
+      
+      \draw[->, thick] (e2) -- (add2);
+      \draw[->, thick] (p2) -- (add2);
+      \draw[->, thick] (add2) -- (x2);
+      
+      % Wave illustration
+      \draw[domain=-1:7,smooth,variable=\x,red,opacity=0.5] plot ({\x},{3.5+0.2*sin(2*\x r)});
+      \draw[domain=-1:7,smooth,variable=\x,blue,opacity=0.5] plot ({\x},{3.5+0.2*cos(3*\x r)});
+      
+    \end{tikzpicture}
+  \end{center}
+  
+  \begin{center}
+    \footnotesize Waves represent the varying sine/cosine values across different dimensions.
+  \end{center}
+  
+\end{frame}
+
+
+
 \begin{frame}{The Transformer Encoder Layer} % Slide 23
   \begin{center}
     \begin{tikzpicture}[scale=0.7]
@@ -1060,62 +1141,12 @@
 \end{frame}
 
 
-\begin{frame}{Positional Encoding in Transformers} % Slide 29
-  
-  
-  \begin{itemize}
-    \item Transformers have no inherent notion of sequence order
-    \item Positional encoding adds information about token position
-    \item Uses sine and cosine functions of different frequencies:
-      \begin{itemize}
-        \item Each position maps to a unique pattern
-        \item Easy to extrapolate to longer sequences
-        \item Allows model to attend to relative positions
-      \end{itemize}
-    \item Fixed (non-learned) encoding works well in practice
-    \item Added directly to token embeddings before entering the encoder/decoder
-  \end{itemize}
-\end{frame}
+
 
     
 
     
-\begin{frame} % Slide 30
-\begin{center}
-    \begin{tikzpicture}[scale=0.75]
-      % Token embeddings
-      \foreach \i/\w in {0/The, 1/cat, 2/sat, 3/on, 4/the, 5/mat}{
-        \node[rectangle,draw=blue,fill=blue!10,minimum width=1.2cm,minimum height=0.7cm] (x\i) at (\i*1.5,0) {$\w$};
-      }
-      
-      % Embedding vectors
-      \foreach \i in {0,...,5}{
-        \node[rectangle,draw=blue,fill=blue!5,minimum width=1.2cm,minimum height=3cm] (e\i) at (\i*1.5,-2.5) {};
-        \draw[->] (x\i) -- (e\i);
-      }
-      
-      % Positional encoding vectors
-      \foreach \i in {0,...,5}{
-        \node[rectangle,draw=orange,fill=orange!10,minimum width=1.2cm,minimum height=3cm] (p\i) at (\i*1.5,-7) {};
-      }
-      
-      % Addition
-      \foreach \i in {0,...,5}{
-        \node[circle,draw=black,fill=white] (add\i) at (\i*1.5,-4.5) {$+$};
-        \draw[->] (e\i) -- (add\i);
-        \draw[->] (add\i) -- (p\i);
-      }
-      
-      % Sine wave visualization
-      \draw[domain=0:7.5,smooth,variable=\x,red] plot ({\x},{-7+0.3*sin(3*\x r)});
-      \draw[domain=0:7.5,smooth,variable=\x,blue] plot ({\x},{-7.5+0.3*sin(5*\x r)});
-      \draw[domain=0:7.5,smooth,variable=\x,green] plot ({\x},{-8+0.3*sin(9*\x r)});
-      
-      \node at (9,-7) {$PE_{(pos,2i)} = \sin(pos/10000^{2i/d_{model}})$};
-      \node at (9,-8) {$PE_{(pos,2i+1)} = \cos(pos/10000^{2i/d_{model}})$};
-    \end{tikzpicture}
-  \end{center}
-\end{frame}
+
 
 
 \begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 31
