@@ -39,11 +39,11 @@
 \begin{document}
 
 % Title slide
-\begin{frame}
+\begin{frame} % Slide 1
   \titlepage
 \end{frame}
 
-\begin{frame}{Why Sequence Learning Matters}
+\begin{frame}{Why Sequence Learning Matters} % Slide 2
   
     \begin{itemize}
       \item How do we process \textbf{variable-length} data (text, speech, time-series)?
@@ -63,7 +63,7 @@
 \end{frame}
 
 
-\begin{frame}{Recurrent Neural Networks}
+\begin{frame}{Recurrent Neural Networks} % Slide 3
   \begin{center}
     \begin{tikzpicture}[x=1.5cm,y=1.5cm]
       % Unrolled RNN
@@ -93,7 +93,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 4
 
 \begin{itemize}
     \item RNNs process sequential data by maintaining a hidden state that captures information from past inputs
@@ -105,7 +105,7 @@
 \end{frame}
 
 
-\begin{frame}{Backpropagation Through Time}
+\begin{frame}{Backpropagation Through Time} % Slide 5
   \begin{center}
     \begin{tikzpicture}[x=1.8cm,y=1.5cm]
       % Unrolled RNN with gradient flow
@@ -144,7 +144,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 6
 
 \begin{itemize}
     \item BPTT unfolds the network through time and applies standard backpropagation
@@ -157,7 +157,7 @@
 \end{frame}
 
 
-\begin{frame}{Limitations of RNNs}
+\begin{frame}{Limitations of RNNs} % Slide 7
   \begin{center}
     \begin{tikzpicture}[x=1.5cm,y=1.5cm]
       % Gradient flow visualization
@@ -192,7 +192,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{All Deep Models Suffer from Vanishing Gradient}
+\begin{frame}{All Deep Models Suffer from Vanishing Gradient} % Slide 8
   \begin{center}
     \begin{tikzpicture}[x=1.5cm,y=1.5cm]
       % Gradient flow visualization across layers
@@ -226,7 +226,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{RNN vs LSTM: Core Differences}
+\begin{frame}{RNN vs LSTM: Core Differences} % Slide 9
   \begin{columns}[T]
     \begin{column}{0.45\textwidth}
       \begin{block}{RNN (Recurrent Neural Network)}
@@ -282,7 +282,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 10
 
 \begin{tabular}{|l|l|l|}
     \hline
@@ -302,7 +302,7 @@
     
 \end{frame}
 
-\begin{frame}{Sequence to Sequence (Seq2Seq) Models}
+\begin{frame}{Sequence to Sequence (Seq2Seq) Models} % Slide 11
   \begin{center}
     \begin{tikzpicture}[node distance=1cm, block/.style={rectangle, draw, minimum height=0.7cm, minimum width=1.5cm}]
       \node[block, fill=green!20] (in) {Input};
@@ -330,7 +330,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Detailed RNN Encoder-Decoder Structure}
+\begin{frame}{Detailed RNN Encoder-Decoder Structure} % Slide 12
   \begin{center}
     \begin{tikzpicture}[
       scale=0.6,
@@ -410,7 +410,7 @@
   \end{center}
 \end{frame}
 
-\begin{frame}{Attention Mechanisms: Introduction}
+\begin{frame}{Attention Mechanisms: Introduction} % Slide 13
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Encoder-Decoder with attention
@@ -454,7 +454,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 14
 
 \begin{itemize}
     \item Attention mechanisms allow models to focus on the most relevant parts of input data[3]
@@ -467,7 +467,7 @@
 \end{frame}
 
 
-\begin{frame}{Attention Mechanism: How It Works}
+\begin{frame}{Attention Mechanism: How It Works} % Slide 15
   
   
   \begin{align}
@@ -485,7 +485,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 16
 
 \begin{center}
     \begin{tikzpicture}[scale=1]
@@ -521,7 +521,7 @@
     
 \end{frame}
 
-\begin{frame}{Self-Attention: Attending to Your Own Sequence}
+\begin{frame}{Self-Attention: Attending to Your Own Sequence} % Slide 17
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Input tokens
@@ -560,7 +560,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Self-Attention: Generating Queries, Keys, Values}
+\begin{frame}{Self-Attention: Generating Queries, Keys, Values} % Slide 18
   \frametitle{From hidden Embeddings to Q, K, V} % Alternative title if preferred
   
   \begin{center}
@@ -600,7 +600,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 19
 
 \begin{itemize}
     \item For each input embedding $h_i$ (or $x_i$) in the sequence:
@@ -618,7 +618,7 @@
 \end{frame}
 
 
-\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention}
+\begin{frame}{Connecting Self-Attention (QKV) to Standard Attention} % Slide 20
   \frametitle{Mapping the Formulas}
 
   Let's break down the Self-Attention formula and relate it to the standard steps:
@@ -634,7 +634,7 @@
 
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 21
 
 \begin{columns}[T] % Top-aligned columns
     \begin{column}{0.3\textwidth}
@@ -661,14 +661,14 @@
     
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 22
 \begin{alertblock}{Key Insight}
     Self-attention performs the same fundamental steps (Score $->$ Weights $->$ Weighted Sum) but does it \textbf{in parallel for all positions} in the sequence using matrix operations (Q, K, V matrices). Instead of one query $q$ and multiple $h_i$ (keys/values), every position $j$ acts as a query ($q_j$) attending to all positions $i$ (using $k_i$ and $v_i$).
 \end{alertblock}
 \end{frame}
 
 
-\begin{frame}{Multi-Head Self-Attention}
+\begin{frame}{Multi-Head Self-Attention} % Slide 23
   \begin{center}
     \begin{tikzpicture}[scale=0.7]
       % Input
@@ -713,7 +713,7 @@
 \end{frame}
 
 
-\begin{frame}
+\begin{frame} % Slide 24
 \begin{itemize}
     \item Multi-head attention performs attention multiple times in parallel
     \item Each "head" learns different types of relationships between positions
@@ -729,7 +729,7 @@
 \end{frame}
 
 
-\begin{frame}{Transformer Architecture}
+\begin{frame}{Transformer Architecture} % Slide 25
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Encoder stack
@@ -764,7 +764,7 @@
 \end{frame}
 
 
-\begin{frame}
+\begin{frame} % Slide 26
 
 \begin{itemize}
     \item Transformers use self-attention as their primary building block
@@ -782,7 +782,7 @@
 \end{frame}
 
 
-\begin{frame}{Positional Encoding in Transformers}
+\begin{frame}{Positional Encoding in Transformers} % Slide 27
   
   
   \begin{itemize}
@@ -802,7 +802,7 @@
     
 
     
-\begin{frame}
+\begin{frame} % Slide 28
 \begin{center}
     \begin{tikzpicture}[scale=0.75]
       % Token embeddings
@@ -840,7 +840,7 @@
 \end{frame}
 
 
-\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches}
+\begin{frame}{Sequence Modeling: Recurrent vs. Transformer Approaches} % Slide 29
   \begin{columns}[T] % Align columns at the top
     
     \begin{column}{0.5\textwidth}
@@ -874,7 +874,7 @@
 
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 30
 
 \resizebox{\textwidth}{!}{% Resize table to fit slide width
     \begin{tabular}{|l|l|l|}
@@ -895,7 +895,7 @@
 
 \section{Regularization}
 
-\begin{frame}{Dropout Regularization}
+\begin{frame}{Dropout Regularization} % Slide 31
   \begin{center}
     \begin{tikzpicture}
       % Standard network
@@ -1005,7 +1005,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 32
 
 \begin{itemize}
     \item \textbf{Dropout}: Randomly "drops out" units during training with probability $p$
@@ -1019,7 +1019,7 @@
     
 \end{frame}
 
-\begin{frame}{Batch Normalization}
+\begin{frame}{Batch Normalization} % Slide 33
   
   \begin{itemize}
     \item \textbf{Batch Normalization}: Normalizes layer inputs within each mini-batch
@@ -1036,7 +1036,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 34
 \begin{center}
     \begin{tikzpicture}
       % Input batch visualization
@@ -1081,7 +1081,7 @@
 
 
 
-\begin{frame}{ReLU and Its Variants}
+\begin{frame}{ReLU and Its Variants} % Slide 35
 
   \begin{itemize}
     \item \textbf{ReLU} ($f(x) = \max(0,x)$): Most common activation function
@@ -1101,7 +1101,7 @@
   \end{itemize}
 \end{frame}
 
-\begin{frame}{Skip Connections}
+\begin{frame}{Skip Connections} % Slide 36
   \begin{center}
     \begin{tikzpicture}[scale=0.8]
       % Standard network
@@ -1146,7 +1146,7 @@
   
 \end{frame}
 
-\begin{frame}
+\begin{frame} % Slide 37
 
 \begin{itemize}
     \item \textbf{Skip connections} (or residual connections): Allow information to bypass layers
@@ -1164,7 +1164,7 @@
     
 \end{frame}
 
-\begin{frame}{Summary}
+\begin{frame}{Summary} % Slide 38
   \begin{itemize}
     \item \textbf{Evolution of sequential models}:
       \begin{itemize}
@@ -1187,7 +1187,7 @@
 
 
 
-\begin{frame}
+\begin{frame} % Slide 39
     
 \end{frame}
 
